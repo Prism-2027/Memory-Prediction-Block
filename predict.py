@@ -160,4 +160,7 @@ def predict(snapshot: Dict[str, Any], store, labeler, drafter=None) -> Predictio
                "contributions": [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in c.items()}
                                  for c in contribs],
                "label_errors": errors, "draft_problems": draft_problems, "rules_applied": rr.applied, "rules_unmapped": rr.unmapped, "rules_principles": rr.principles,
-               "suppressed_values": bundle.suppressed_values})
+                              "suppressed_values": bundle.suppressed_values,
+               "episodes": [{"id": A.doc_id(ep), "similarity": round(sim, 4),
+                             "chosen_action": A.get("episode", ep, "chosen_action"),
+                             "feedback": A.get("episode", ep, "feedback")} for ep, sim in bundle.episodes]})

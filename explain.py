@@ -20,13 +20,16 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--snapshot", required=True)
-    ap.add_argument("--memory", required=True)
+    ap.add_argument("--memory", default="", help="folder with json memory (not needed with --store mongo)")
+    ap.add_argument("--store", choices=["json", "mongo"], default="json")
     ap.add_argument("--embedder", choices=["local", "none"], default="local")
     a = ap.parse_args()
     load_dotenv()
+    if a.store == "json" and not a.memory:
+        sys.exit("error: --memory <folder> is required with --store json")
     try:
         snapshot = read_json(a.snapshot)
-        store, labeler, drafter = build_engine(a.memory, a.embedder)
+        store, labeler, drafter = build_engine(a.memory, a.embedder, a.store)
     except (OSError, ValueError, RuntimeError) as exc:
         sys.exit(f"error: {exc}")
 
