@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "situation_id": "SIT_010",
+  "user_id": "USER_001",
+
+  "timestamps": { "situation_detected_at": "2026-11-20T18:30:00+05:30" },
+
+  "entities": {
+    "people": [
+      { "person_id": "PERSON_001", "name": "Rahul", "role_in_situation": "caller", "contact_identifier": null }
+    ]
+  },
+
+  "communication": {
+    "phone_call": {
+      "available": true,
+      "call_id": "CALL_002",
+      "caller_id": "PERSON_001",
+      "direction": "incoming",
+      "call_status": "ringing",
+      "missed_call": true,
+      "call_frequency": 2
+    }
+  },
+
+  "digital_activity": {
+    "dnd_enabled": false,
+    "silent_mode": true,
+    "screen_state": "off"
+  },
+
+  "calendar_and_schedule": {
+    "available": true,
+    "current_event": { "title": null, "event_type": null, "is_ongoing": false },
+    "free_time_available": true
+  },
+
+  "wearable_and_health_signals": {
+    "available": true,
+    "stress_indicator": "low",
+    "activity_recognition": "resting"
+  },
+
+  "perception": {
+    "situation_type": "communication",
+    "situation_subtype": "incoming_call",
+    "detected_user_activity": "free",
+    "detected_user_state": "phone_not_noticed",
+    "urgency": "medium",
+    "confidence": 0.9
+  },
+
+  "evidence": { "data_quality": "good" }
+}

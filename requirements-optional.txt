@@ -1,0 +1,4 @@
+# only when you switch from JsonMemoryStore to MongoChromaMemoryStore
+pymongo
+chromadb
+mongomock   # only to run tests/test_inspect.py

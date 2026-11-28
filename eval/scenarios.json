@@ -1,0 +1,11 @@
+{
+  "_note": "Write expected_top_action BEFORE looking at model output. Use an action_type, or \"refuse\". null = not labelled yet (the run still prints the prediction). Add many more scenarios; 2-3 personas per snapshot is what shows the persona matters.",
+  "scenarios": [
+    {"name": "busy meeting, persona A (close friend, reassurance value)",
+     "snapshot": "data/snapshots/snapshot_busy.json", "memory": "data/persona_A", "expected_top_action": null},
+    {"name": "busy meeting, persona B (colleague, protects focus time)",
+     "snapshot": "data/snapshots/snapshot_busy.json", "memory": "data/persona_B", "expected_top_action": null},
+    {"name": "sparse snapshot, persona A",
+     "snapshot": "data/snapshots/snapshot_sparse.json", "memory": "data/persona_A", "expected_top_action": null}
+  ]
+}
