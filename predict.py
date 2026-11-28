@@ -62,6 +62,8 @@ def predict(snapshot: Dict[str, Any], store, labeler, drafter=None) -> Predictio
 
     # --- Step 3: hard rules
     rr = rules.apply_hard_rules(bundle.hard_rules, [a["action_type"] for a in actions])
+    # --- Step 3b: permissions by who is calling (role_rules.json: role and/or closeness/trust/importance)
+    rules.apply_role_rules(bundle.relationship, [a["action_type"] for a in actions], rr)
     candidates = [a for a in actions if a["action_type"] not in rr.banned]
     blocked = [BlockedAction(action_type=t, rule_id=r) for t, r in rr.banned.items()]
     if not candidates:

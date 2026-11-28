@@ -104,3 +104,7 @@ HARD_RULE_PRINCIPLES = {
     "HR_014": "precedence: hard rules are applied before scoring and before the LLM sees the actions",
     "HR_016": "memory_integrity: validator.py drops any evidence id that is not in the input; memory is read-only",
 }
+
+# ---- Role rules: permissions by WHO is calling. The rules live in a JSON file the team can edit
+# without touching code (format and examples inside the file). See rules.load_role_rules.
+ROLE_RULES_FILE = "role_rules.json"
