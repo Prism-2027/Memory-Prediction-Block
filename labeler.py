@@ -24,13 +24,27 @@ STRICT RULES:
    - high: a clear value or a repeated pattern directly applies
    - medium: a relevant entry applies, but not a perfect match
    - low: a weak or indirect link
-6. Skip entries that are not relevant. Do not force a label.
-7. If the input is not enough to support any action, return an empty evidence list,
+6. Label the SNAPSHOT facts that describe the USER'S STATE (an ongoing event, stress level,
+   silent mode, do-not-disturb, driving, repeated calls) and cite their SNAP.* ids. Do NOT cite
+   facts that only describe the call itself (call_status, call_id, caller_id, direction). For each
+   fact decide the direction by asking: "does this fact make THIS action more suitable (supports)
+   or less suitable (opposes) for the user right now?" Check the direction twice. Example: a
+   meeting in progress makes answer_call less suitable (opposes answer_call) and silence_call more
+   suitable (supports silence_call); it never opposes silence_call. Give a snapshot fact at most
+   "medium" strength.
+7. An entry supports an action ONLY if what the entry itself says points to that action. Do not
+   carry a general trait over to a different action: a pattern such as "usually answers calls"
+   supports answer_call; it does NOT support send_message just because the caller is a close friend.
+   When an entry clearly points to one action, it may oppose a clearly contrary candidate
+   ("usually answers calls" opposes silence_call). Use "high" only when the entry names that action
+   or its direct equivalent.
+8. Skip entries that are not relevant. Do not force a label.
+9. If the input is not enough to support any action, return an empty evidence list,
    set "insufficient_evidence" to true and give a short reason.
-8. Match a value's preferred_action / avoid_actions to the candidate whose description says the
+10. Match a value's preferred_action / avoid_actions to the candidate whose description says the
    same thing. Do not stretch the meaning: reassuring someone by message supports send_message,
    not answer_call; "ignoring" a call means silence_call.
-9. Output ONLY valid JSON. No markdown, no extra text."""
+11. Output ONLY valid JSON. No markdown, no extra text."""
 
 OUTPUT_FORMAT = """Return JSON in exactly this format:
 {"evidence": [{"id": "<id from input>", "action": "<candidate action_type>",

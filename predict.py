@@ -159,5 +159,5 @@ def predict(snapshot: Dict[str, Any], store, labeler, drafter=None) -> Predictio
                "confidence_parts": {k: round(v, 4) for k, v in parts.items()},
                "contributions": [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in c.items()}
                                  for c in contribs],
-               "label_errors": errors, "draft_problems": draft_problems, "rules_applied": rr.applied, "rules_unmapped": rr.unmapped,
+               "label_errors": errors, "draft_problems": draft_problems, "rules_applied": rr.applied, "rules_unmapped": rr.unmapped, "rules_principles": rr.principles,
                "suppressed_values": bundle.suppressed_values})

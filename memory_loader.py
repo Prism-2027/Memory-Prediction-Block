@@ -4,7 +4,9 @@ The predictor only talks to the `MemoryStore` interface (3 methods), so you can 
 plain JSON files and switch to MongoDB + ChromaDB later without touching the rest.
 """
 import json
+import os
 import warnings
+from datetime import timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol, Tuple
 
@@ -16,6 +18,7 @@ class MemoryStore(Protocol):
     def get_relationship(self, user_id: str, person_id: str) -> Optional[Dict[str, Any]]: ...
     def get_values(self, user_id: str) -> List[Dict[str, Any]]: ...
     def search_episodes(self, user_id: str, context: Dict[str, Any], k: int) -> List[Tuple[Dict[str, Any], float]]: ...
+    # optional: def get_hard_rules(self, user_id: str) -> List[Dict[str, Any]]   (if missing, rules are read from the values)
 
 
 def read_json(path) -> Any:
@@ -62,6 +65,14 @@ class JsonMemoryStore:
         return [v for v in self.values
                 if A.get("value", v, "active", True) and _mine("value", v, user_id)]
 
+    def get_hard_rules(self, user_id):
+        """Old layout: the rules sit inside a VAL_ file (hard_rules.rules). Newer layout: see MongoMemoryStore."""
+        out = []
+        for v in self.values:
+            if _mine("value", v, user_id):
+                out.extend(r for r in (A.get("value", v, "hard_rules", []) or []) if isinstance(r, dict))
+        return out
+
     @staticmethod
     def episode_text(ep) -> str:
         """Text that represents one episode for embedding."""
@@ -106,29 +117,64 @@ class JsonMemoryStore:
         return scored[:k]
 
 
-class MongoChromaMemoryStore:
-    """UNTESTED SKELETON for the real stack from the Persona-Memory README.
-    Collection names below are ASSUMPTIONS - change them to match your database."""
+def _plain(x):
+    """Mongo returns datetime / ObjectId objects; the predictor and the LLM prompt need plain JSON values."""
+    if isinstance(x, dict):
+        return {k: _plain(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_plain(v) for v in x]
+    if hasattr(x, "isoformat"):
+        if hasattr(x, "hour") and x.tzinfo is None:     # pymongo returns naive datetimes that are really UTC
+            x = x.replace(tzinfo=timezone.utc)
+        return x.isoformat()
+    if type(x).__name__ == "ObjectId":
+        return str(x)
+    return x
 
-    def __init__(self, mongo_uri: str, db_name: str = "persona_memory",
-                 chroma_path: str = "./chroma", chroma_collection: str = "episodic"):
-        import chromadb
-        from pymongo import MongoClient
-        self.db = MongoClient(mongo_uri)[db_name]
-        self.chroma = chromadb.PersistentClient(path=chroma_path).get_collection(chroma_collection)
 
-    def get_relationship(self, user_id, person_id):
-        return self.db["relationship_memory"].find_one({"user_id": user_id, "person_id": person_id})
+class MongoMemoryStore(JsonMemoryStore):
+    """READ-ONLY. Same matching and RAG as JsonMemoryStore, but the documents come from MongoDB.
 
-    def get_values(self, user_id):
-        return list(self.db["value_memory"].find({"user_id": user_id, "active": True}))
+    Database / collections (names from inspect_mongo.py):
+      PersonaMemory . Value_Model  Episodic_Memory  Relationship_Memory  Hard_Rules
+    Hard_Rules is ONE document that holds a  rules[]  array (rule_id, rule, domain, ...); the rules are global.
+    Everything is loaded once at start-up (100 episodes + a few values is small). Restart to pick up changes.
+    .env:  MONGODB_URI (required)   MONGODB_DB (default PersonaMemory)
+    """
+    COLLECTIONS = {"value": "Value_Model", "episode": "Episodic_Memory", "relationship": "Relationship_Memory"}
+    HARD_RULES_COLLECTION = "Hard_Rules"
 
-    def search_episodes(self, user_id, context, k):
-        res = self.chroma.query(query_texts=[context.get("text", "")], n_results=k,
-                                where={"user_id": user_id})
+    def __init__(self, mongo_uri: Optional[str] = None, db_name: Optional[str] = None, embedder=None, client=None):
+        self.embedder = embedder
+        self._vecs: Dict[str, List[float]] = {}
+        self.load_errors: List[str] = []
+        if client is None:
+            uri = mongo_uri or os.environ.get("MONGODB_URI")
+            if not uri:
+                raise RuntimeError("MONGODB_URI is not set (put it in .env)")
+            try:
+                from pymongo import MongoClient
+            except ImportError as exc:
+                raise RuntimeError("MongoDB needs:  pip install pymongo") from exc
+            client = MongoClient(uri, serverSelectionTimeoutMS=8000)
+        db = client[db_name or os.environ.get("MONGODB_DB", "PersonaMemory")]
+        try:
+            self.values = [_plain(d) for d in db[self.COLLECTIONS["value"]].find({})]
+            self.episodes = [_plain(d) for d in db[self.COLLECTIONS["episode"]].find({})]
+            self.relationships = [_plain(d) for d in db[self.COLLECTIONS["relationship"]].find({})]
+            self._rule_docs = [_plain(d) for d in db[self.HARD_RULES_COLLECTION].find({})]
+        except Exception as exc:              # network, auth, IP not allowed in Atlas ...
+            raise RuntimeError(f"cannot read MongoDB: {exc}") from exc
+        if not self._rule_docs:
+            self.load_errors.append(f"{self.HARD_RULES_COLLECTION}: no documents (hard rules NOT loaded)")
+            warnings.warn("no hard rules found in MongoDB: approval/ban rules are inactive")
+
+    def get_hard_rules(self, user_id):
         out = []
-        for _id, dist in zip(res["ids"][0], res["distances"][0]):
-            ep = self.db["episodic_memory"].find_one({"_id": _id})
-            if ep:
-                out.append((ep, 1.0 / (1.0 + dist)))   # distance -> similarity in (0, 1]
+        for doc in self._rule_docs:
+            if doc.get("active", True) is False:
+                continue
+            if doc.get("user_id") not in (None, user_id):          # a rule document may be global or per user
+                continue
+            out.extend(r for r in (doc.get("rules") or []) if isinstance(r, dict))
         return out

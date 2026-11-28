@@ -99,9 +99,12 @@ def build_bundle(snapshot: Dict[str, Any], store: MemoryStore) -> MemoryBundle:
     bundle.relationship = store.get_relationship(user_id, person_id) if person_id else None
     ctx = MatchContext(snapshot, bundle.relationship, bundle.triggers, bundle.flags)
 
+    rules_from_store = getattr(store, "get_hard_rules", None)       # new: rules come from their own place
+    if rules_from_store:
+        bundle.hard_rules = [r for r in rules_from_store(user_id) if isinstance(r, dict)]
     for val in store.get_values(user_id):
-        # hard rules always apply, whether or not the value entry itself matches
-        bundle.hard_rules.extend(r for r in (A.get("value", val, "hard_rules", []) or []) if isinstance(r, dict))
+        if not rules_from_store:                                    # old stores: rules sit inside the value entry
+            bundle.hard_rules.extend(r for r in (A.get("value", val, "hard_rules", []) or []) if isinstance(r, dict))
         if not value_applies(val, ctx):
             continue
         hit = next((e for e in (A.get("value", val, "exceptions", []) or []) if e in bundle.flags), None)

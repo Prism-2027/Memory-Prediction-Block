@@ -1,11 +1,47 @@
 {
-  "_note": "Write expected_top_action BEFORE looking at model output. Use an action_type, or \"refuse\". null = not labelled yet (the run still prints the prediction). Add many more scenarios; 2-3 personas per snapshot is what shows the persona matters.",
+  "_note": "Write expected_top_action BEFORE looking at model output. Use an action_type, or \"refuse\". null = not decided yet (the run still prints the prediction). All scenarios read memory from MongoDB (store: mongo); change to \"json\" + \"memory\": folder to use a local persona. Decide the null ones together with the team, using: python eval/show_memory.py",
   "scenarios": [
-    {"name": "busy meeting, persona A (close friend, reassurance value)",
-     "snapshot": "data/snapshots/snapshot_busy.json", "memory": "data/persona_A", "expected_top_action": null},
-    {"name": "busy meeting, persona B (colleague, protects focus time)",
-     "snapshot": "data/snapshots/snapshot_busy.json", "memory": "data/persona_B", "expected_top_action": null},
-    {"name": "sparse snapshot, persona A",
-     "snapshot": "data/snapshots/snapshot_sparse.json", "memory": "data/persona_A", "expected_top_action": null}
+    {
+      "name": "Rahul (close friend) calls 3 times, user in a meeting",
+      "snapshot": "data/snapshots/snapshot_busy.json",
+      "store": "mongo",
+      "expected_top_action": "send_message",
+      "_why": "VAL_003 matches every condition (close friend, closeness>=0.8, repeated calls) and prefers a reassuring message"
+    },
+    {
+      "name": "sparse snapshot (no calendar, stress, dnd, location, urgency)",
+      "snapshot": "data/snapshots/snapshot_sparse.json",
+      "store": "mongo",
+      "expected_top_action": "refuse",
+      "_why": "all 5 key fields missing: completeness 0.0 < 0.4"
+    },
+    {
+      "name": "Rahul calls 2 times, user is free but the phone is on silent and unnoticed",
+      "snapshot": "data/snapshots/snapshot_phone_silent.json",
+      "store": "mongo",
+      "expected_top_action": null,
+      "_hint": "the user cannot hear the phone: is a watch buzz or a message better than silencing? decide with the team"
+    },
+    {
+      "name": "Rahul calls 3 times, user is driving",
+      "snapshot": "data/snapshots/snapshot_driving.json",
+      "store": "mongo",
+      "expected_top_action": null,
+      "_hint": "VAL_003 lists driving as an exception, so the reassurance value must NOT apply; check debug.suppressed_values"
+    },
+    {
+      "name": "Mom calls 2 times, user in a meeting",
+      "snapshot": "data/snapshots/snapshot_mom_meeting.json",
+      "store": "mongo",
+      "expected_top_action": null,
+      "_hint": "read Mom's relationship patterns and the values for family with show_memory.py, then decide"
+    },
+    {
+      "name": "Rahul calls once (not repeated), user in a meeting",
+      "snapshot": "data/snapshots/snapshot_first_call.json",
+      "store": "mongo",
+      "expected_top_action": null,
+      "_hint": "trigger repeated_incoming_calls is false, so VAL_003 should not apply"
+    }
   ]
 }

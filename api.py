@@ -1,7 +1,7 @@
 """HTTP wrapper so the action block can call the predictor.
   uvicorn api:app --port 8010
 POST /predict  body: {"snapshot": {...Situation Snapshot...}}  ->  PredictionOutput JSON
-Env: MEMORY_DIR (default data/persona_A), EMBEDDER=local|none (default local), plus the .env keys.
+Env: STORE=json|mongo (default json), MEMORY_DIR (json only, default data/persona_A), EMBEDDER=local|none (default local), plus the .env keys.
 The engine (embedding model + LLM clients) is built on the first request."""
 import os
 
@@ -22,7 +22,8 @@ def get_engine():
     global _engine
     if _engine is None:
         _engine = build_engine(os.environ.get("MEMORY_DIR", "data/persona_A"),
-                               os.environ.get("EMBEDDER", "local"))
+                               os.environ.get("EMBEDDER", "local"),
+                               os.environ.get("STORE", "json"))
     return _engine
 
 

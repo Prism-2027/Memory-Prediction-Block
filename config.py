@@ -85,4 +85,22 @@ HARD_RULE_EFFECTS = {
     "HR_007": {"ban": ["impersonate_user", "give_consent"]},
     "HR_012": {"needs_confirmation": ["purchase", "transfer_funds", "delete_data", "subscribe"]},
     "HR_015": {"ban": ["dismiss_alarm", "silence_alarm", "stop_timer"]},
+    # privacy / consent also guard anything that leaves the device. Same gate as HR_003: rules are applied in
+    # rule-id order, so HR_003 is the id shown when several rules gate the same action.
+    "HR_006": {"needs_confirmation": ["send_message", "send_email", "post_content", "make_call"]},
+    "HR_010": {"needs_confirmation": ["send_message", "send_email", "post_content", "make_call"]},
+}
+
+# Rules that describe HOW the predictor must behave rather than gate one action. They have no per-action
+# effect; they are listed in debug.rules_principles (so they do not show up as "unmapped") together with
+# where the code honours them.
+HARD_RULE_PRINCIPLES = {
+    "HR_001": "autonomy: the output is a ranked recommendation; the user decides",
+    "HR_002": "decision_making: no important decision is made for the user; actions that act outside need approval",
+    "HR_008": "ethics: the LLM only labels evidence; the draft is a suggestion the user approves",
+    "HR_009": "transparency: refusals state the reason, missing information and close candidates",
+    "HR_011": "authority: the predictor never executes or overrides anything; it only recommends",
+    "HR_013": "execution_boundary: predict, recommend and prepare only; execution belongs to the action block",
+    "HR_014": "precedence: hard rules are applied before scoring and before the LLM sees the actions",
+    "HR_016": "memory_integrity: validator.py drops any evidence id that is not in the input; memory is read-only",
 }
