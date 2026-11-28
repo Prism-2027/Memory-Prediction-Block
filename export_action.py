@@ -64,6 +64,7 @@ def main():
     ap.add_argument("--embedder", choices=["local", "none"], default="local")
     ap.add_argument("--out-dir", default="output")
     ap.add_argument("--no-log", action="store_true", help="do not append to predictions.jsonl")
+    ap.add_argument("--mongo-log", action="store_true", help="also append to MongoDB (Prediction_Log)")
     ap.add_argument("--schema-module", default=None)
     a = ap.parse_args()
     load_dotenv()
@@ -87,6 +88,14 @@ def main():
         model = getattr(getattr(labeler, "client", None), "model", None) or os.environ.get("PREDICTOR_MODEL")
         JsonlPredictionLog(str(d / "predictions.jsonl")).append(
             make_record(out, snapshot, payload, a.store, a.embedder, model))
+    if a.mongo_log:
+        from prediction_log import MongoPredictionLog
+        try:
+            MongoPredictionLog().append(make_record(out, snapshot, payload, a.store, a.embedder,
+                getattr(getattr(labeler, "client", None), "model", None) or os.environ.get("PREDICTOR_MODEL")))
+            print(f"logged to MongoDB (prediction_id {out.prediction_id})")
+        except Exception as exc:
+            print(f"WARNING: MongoDB log failed: {exc}")
 
     pred = payload["prediction"]
     print(f"{out.situation_id}: status={pred['status']}  confidence={pred['confidence']:.2f}  actionable={pred['actionable']}")
@@ -111,5 +120,7 @@ def main():
         sys.exit(0 if validate_with(a.schema_module, snapshot, payload) else 1)
 
 
+
 if __name__ == "__main__":
     main()
+

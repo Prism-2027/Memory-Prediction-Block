@@ -11,6 +11,7 @@ Link key: prediction_id (also sits in action_block_input.json -> prediction.pred
 The action block's FeedbackRecord has no prediction_id, so outcomes can also be matched by situation_id.
 The log holds personal data (snapshots): keep output/ out of git (it is in .gitignore).
 """
+import os
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -80,3 +81,35 @@ class JsonlPredictionLog:
 
     def get(self, prediction_id: str) -> Optional[Dict[str, Any]]:
         return next((p for p in self.predictions() if p["prediction_id"] == prediction_id), None)
+
+  
+
+class MongoPredictionLog:
+    def __init__(self, uri=None, db_name=None, collection="Prediction_Log", client=None):
+        if client is None:
+            uri = uri or os.environ.get("MONGODB_URI")
+            if not uri:
+                raise RuntimeError("MONGODB_URI is not set (put it in .env)")
+            from pymongo import MongoClient
+            client = MongoClient(uri, serverSelectionTimeoutMS=8000)
+        db = client[db_name or os.environ.get("PREDICTION_LOG_DB", "PredictionLog")]
+        self.col = db[collection]
+        self.col.create_index("situation_id")      # action block ke FeedbackRecord mein prediction_id nahi hota
+        self.col.create_index("user_id")
+        self.col.create_index("logged_at")
+
+    def append(self, record):
+        doc = json.loads(json.dumps(record, ensure_ascii=False, default=str))   # BSON-safe plain JSON
+        doc["_id"] = doc["prediction_id"]
+        doc["outcomes"] = []
+        self.col.replace_one({"_id": doc["_id"]}, doc, upsert=True)
+
+    def record_outcome(self, prediction_id, selected_action_type, user_feedback_score=None, comment=None):
+        res = self.col.update_one({"_id": prediction_id}, {"$push": {"outcomes": {
+            "logged_at": _now(), "selected_action_type": selected_action_type,
+            "user_feedback_score": user_feedback_score, "comment": comment}}})
+        if res.matched_count == 0:
+            raise KeyError(f"unknown prediction_id {prediction_id}")
+
+    def get(self, prediction_id):
+        return self.col.find_one({"_id": prediction_id})
