@@ -1,0 +1,265 @@
+[
+  {
+    "_id": "VAL_001",
+    "user_id": "USER_001",
+    "value_name": "Immediate Family Emergency Availability",
+    "category": "soft_value",
+    "domain": "communication",
+    "statement": "The user wants immediate alerts for urgent calls or messages from parents and close family, even during focus blocks.",
+    "behavioral_preference": {
+      "preferred_action": "Allow call/notification through DND and prompt user immediately",
+      "avoid_actions": [
+        "Silencing parent calls",
+        "Deferring family emergencies"
+      ],
+      "tone_guidance": "urgent, clear, supportive"
+    },
+    "priority_weight": 0.91,
+    "conditions": {
+      "applies_to_roles": [
+        "parent",
+        "family"
+      ],
+      "min_closeness": 0.8,
+      "trigger": "incoming_call_or_urgent_message"
+    },
+    "exceptions": [
+      "driving"
+    ],
+    "provenance": {
+      "source": "stated",
+      "confidence": 1.0,
+      "created_at": "2026-11-27T17:58:17.227846+00:00",
+      "last_validated_at": "2026-11-29T14:44:18.863718+00:00",
+      "supporting_episodes": [],
+      "contradicting_episodes": []
+    },
+    "validation": {
+      "status": "confirmed",
+      "needs_user_confirmation": false,
+      "contradiction_count": 0
+    },
+    "active": true
+  },
+  {
+    "_id": "VAL_002",
+    "user_id": "USER_001",
+    "value_name": "Deep Work & Meeting Protection",
+    "category": "soft_value",
+    "domain": "focus",
+    "statement": "The user prefers to minimize non-urgent interruptions during scheduled meetings, lectures, or study blocks.",
+    "behavioral_preference": {
+      "preferred_action": "Defer non-urgent notifications and batch them for after the event",
+      "avoid_actions": [
+        "Interrupting ongoing meetings for low-priority texts"
+      ],
+      "tone_guidance": "minimal, quiet, non-intrusive"
+    },
+    "priority_weight": 0.875,
+    "conditions": {
+      "applies_to_roles": [
+        "friend",
+        "coworker",
+        "unknown"
+      ],
+      "min_closeness": 0.1,
+      "trigger": "non_urgent_notification_during_event"
+    },
+    "exceptions": [
+      "family_emergency",
+      "repeated_incoming_calls"
+    ],
+    "provenance": {
+      "source": "inferred",
+      "confidence": 0.66,
+      "created_at": "2026-11-27T17:58:17.227846+00:00",
+      "last_validated_at": "2026-11-29T14:44:18.863816+00:00",
+      "supporting_episodes": [
+        "EP_041",
+        "EP_043"
+      ],
+      "contradicting_episodes": []
+    },
+    "validation": {
+      "status": "provisional",
+      "needs_user_confirmation": true,
+      "contradiction_count": 0
+    },
+    "active": true
+  },
+  {
+    "_id": "VAL_003",
+    "user_id": "USER_001",
+    "value_name": "Reassurance in Close Relationships",
+    "category": "soft_value",
+    "domain": "communication",
+    "statement": "The user prefers to reassure close friends and family rather than leave repeated calls unanswered, even during busy periods.",
+    "behavioral_preference": {
+      "preferred_action": "Send a brief reassuring message and provide a callback time",
+      "avoid_actions": [
+        "Completely ignoring repeated calls without reassurance",
+        "Sending a generic automated carrier reply"
+      ],
+      "tone_guidance": "warm, brief, reassuring, never robotic"
+    },
+    "priority_weight": 0.92,
+    "conditions": {
+      "applies_to_roles": [
+        "close_friend",
+        "family"
+      ],
+      "min_closeness": 0.8,
+      "trigger": "repeated_incoming_calls"
+    },
+    "exceptions": [
+      "driving",
+      "in_exam",
+      "sleeping"
+    ],
+    "provenance": {
+      "source": "inferred",
+      "confidence": 0.58,
+      "created_at": "2026-11-27T17:58:17.227846+00:00",
+      "last_validated_at": "2026-11-29T14:44:18.863892+00:00",
+      "supporting_episodes": [
+        "EP_045"
+      ],
+      "contradicting_episodes": []
+    },
+    "validation": {
+      "status": "provisional",
+      "needs_user_confirmation": true,
+      "contradiction_count": 0
+    },
+    "active": true
+  },
+  {
+    "_id": "VAL_004",
+    "user_id": "USER_001",
+    "value_name": "Prompt Academic & Professor Replies",
+    "category": "soft_value",
+    "domain": "academic",
+    "statement": "The user prioritizes formal, timely responses to emails or deadlines from professors and project mentors.",
+    "behavioral_preference": {
+      "preferred_action": "Draft a polite formal reply and add any mentioned deadline to calendar",
+      "avoid_actions": [
+        "Using casual slang",
+        "Letting professor emails stay unread past evening"
+      ],
+      "tone_guidance": "respectful, concise, formal"
+    },
+    "priority_weight": 0.92,
+    "conditions": {
+      "applies_to_roles": [
+        "professor"
+      ],
+      "min_closeness": 0.25,
+      "trigger": "email_with_deadline_or_action_item"
+    },
+    "exceptions": [
+      "sleeping"
+    ],
+    "provenance": {
+      "source": "inferred",
+      "confidence": 0.58,
+      "created_at": "2026-11-27T17:58:17.227846+00:00",
+      "last_validated_at": "2026-11-29T14:44:18.863960+00:00",
+      "supporting_episodes": [
+        "EP_042"
+      ],
+      "contradicting_episodes": []
+    },
+    "validation": {
+      "status": "provisional",
+      "needs_user_confirmation": true,
+      "contradiction_count": 0
+    },
+    "active": true
+  },
+  {
+    "_id": "VAL_005",
+    "user_id": "USER_001",
+    "value_name": "Protect Sleep & Late-Night Wind-Down",
+    "category": "soft_value",
+    "domain": "health_and_focus",
+    "statement": "The user prefers not to be disturbed by work, academic, or casual notifications late at night.",
+    "behavioral_preference": {
+      "preferred_action": "Queue non-emergency notifications for the next morning summary",
+      "avoid_actions": [
+        "Sending work reminders after 11:30 PM"
+      ],
+      "tone_guidance": "calm, brief"
+    },
+    "priority_weight": 0.91,
+    "conditions": {
+      "applies_to_roles": [
+        "coworker",
+        "professor",
+        "friend"
+      ],
+      "min_closeness": 0.25,
+      "trigger": "late_night_notification"
+    },
+    "exceptions": [
+      "family_emergency"
+    ],
+    "provenance": {
+      "source": "stated",
+      "confidence": 1.0,
+      "created_at": "2026-11-27T17:58:17.227846+00:00",
+      "last_validated_at": "2026-11-29T14:44:18.864018+00:00",
+      "supporting_episodes": [],
+      "contradicting_episodes": []
+    },
+    "validation": {
+      "status": "confirmed",
+      "needs_user_confirmation": false,
+      "contradiction_count": 0
+    },
+    "active": true
+  },
+  {
+    "_id": "VAL_006",
+    "user_id": "USER_001",
+    "value_name": "Gym Routine Consistency",
+    "category": "soft_value",
+    "domain": "health_and_focus",
+    "statement": "The user prefers to keep their workout window uninterrupted unless an urgent situation arises.",
+    "behavioral_preference": {
+      "preferred_action": "Hold casual messages until workout ends and summarize afterwards",
+      "avoid_actions": [
+        "Scheduling overlapping tasks during workout hours"
+      ],
+      "tone_guidance": "encouraging, concise"
+    },
+    "priority_weight": 0.83,
+    "conditions": {
+      "applies_to_roles": [
+        "friend",
+        "coworker"
+      ],
+      "min_closeness": 0.4,
+      "trigger": "message_during_workout"
+    },
+    "exceptions": [
+      "family_emergency",
+      "professor_deadline"
+    ],
+    "provenance": {
+      "source": "inferred",
+      "confidence": 0.58,
+      "created_at": "2026-11-27T17:58:17.227846+00:00",
+      "last_validated_at": "2026-11-29T14:44:18.864092+00:00",
+      "supporting_episodes": [
+        "EP_044"
+      ],
+      "contradicting_episodes": []
+    },
+    "validation": {
+      "status": "provisional",
+      "needs_user_confirmation": true,
+      "contradiction_count": 0
+    },
+    "active": true
+  }
+]

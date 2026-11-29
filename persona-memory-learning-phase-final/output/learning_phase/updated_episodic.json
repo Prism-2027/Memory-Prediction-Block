@@ -1,0 +1,167 @@
+[
+  {
+    "_id": "LP_EP_PRED_3276e5bc",
+    "user_id": "USER_001",
+    "situation_id": "SIT_002",
+    "feedback_id": "207bf102-acbe-49c5-bc5f-01ccf2e1fe13",
+    "timestamp": "2026-10-27T23:14:00+00:00",
+    "entities_involved": [
+      "PERSON_001"
+    ],
+    "context_summary": {
+      "situation_type": "communication",
+      "situation_subtype": "incoming_call",
+      "user_activity": "critical_meeting",
+      "stress_level": "low",
+      "trigger_summary": "Rahul called twice in 5 minutes during critical meeting"
+    },
+    "decision_context": {
+      "signals_used": [
+        "call_event",
+        "calendar",
+        "heart_rate",
+        "screen_status"
+      ],
+      "episodic_memories_used": [
+        "EP_001"
+      ]
+    },
+    "decision_and_outcome": {
+      "recommendations": [
+        {
+          "rank": 1,
+          "action_id": "ACT_001",
+          "action_type": "send_message",
+          "description": "A short text message is sent to the caller (the user must approve it first)",
+          "preference_score": 0.6684,
+          "needs_confirmation": true,
+          "confirmation_rule": "HR_003",
+          "parameters": {
+            "recipient_id": "PERSON_001",
+            "channel": "whatsapp"
+          },
+          "draft": "Hey Rahul, I'm in a meeting right now but should be free around 11:00 AM. I'll call you then!",
+          "draft_source": "llm",
+          "reason": "The user prefers to reassure close friends rather than leave repeated calls unanswered. [VAL_003]; The user usually answers calls from close friends like Rahul. [REL_USER001_PERSON001]",
+          "evidence": [
+            "VAL_003",
+            "REL_USER001_PERSON001"
+          ]
+        },
+        {
+          "rank": 2,
+          "action_id": "ACT_002",
+          "action_type": "silence_call",
+          "description": "The user silences or declines the call without talking",
+          "preference_score": 0.1352,
+          "needs_confirmation": false,
+          "confirmation_rule": null,
+          "parameters": {
+            "call_id": "CALL_001"
+          },
+          "draft": null,
+          "draft_source": null,
+          "reason": "The user is currently in an ongoing meeting, making answering the call less suitable. [SNAP.calendar_and_schedule.current_event.is_ongoing]; user chose this in similar past situations [EP_045]",
+          "evidence": [
+            "SNAP.calendar_and_schedule.current_event.is_ongoing",
+            "EP_045"
+          ]
+        },
+        {
+          "rank": 3,
+          "action_id": "ACT_003",
+          "action_type": "send_watch_notification",
+          "description": "Only a notification on the user's watch; the call stays unanswered",
+          "preference_score": 0.0982,
+          "needs_confirmation": false,
+          "confirmation_rule": null,
+          "parameters": {},
+          "draft": null,
+          "draft_source": null,
+          "reason": "",
+          "evidence": []
+        },
+        {
+          "rank": 4,
+          "action_id": "ACT_004",
+          "action_type": "answer_call",
+          "description": "The user picks up the phone and talks to the caller",
+          "preference_score": 0.0982,
+          "needs_confirmation": false,
+          "confirmation_rule": null,
+          "parameters": {
+            "call_id": "CALL_001"
+          },
+          "draft": null,
+          "draft_source": null,
+          "reason": "",
+          "evidence": []
+        }
+      ],
+      "top_predicted_action": {
+        "action_id": "ACT_001",
+        "action_type": "send_message",
+        "preference_score": 0.6684
+      },
+      "selected_action": {
+        "rank": 3,
+        "action_id": "ACT_003",
+        "action_type": "send_watch_notification",
+        "selection_source": "highest_preference_score_among_rank_3_and_4"
+      },
+      "execution": {
+        "parameters": {
+          "call_id": "CALL_002"
+        },
+        "status": "success",
+        "message": "Mock execution completed"
+      },
+      "evaluation": {
+        "prediction_confidence": 0.96,
+        "emotional_valence": "neutral"
+      }
+    },
+    "follow_up": {
+      "required": true,
+      "suggested_action": "Return Rahul's call after critical meeting",
+      "deadline": "2026-10-28T01:14:00+00:00",
+      "status": "completed",
+      "completed_at": "2026-10-28T00:59:00+00:00"
+    },
+    "memory_impact": {
+      "updated_collections": [
+        "value_model",
+        "relationships"
+      ],
+      "learning_note": "System ranked send_message (#1, 0.77) above silence_call (#2, 0.64), but user selected silence_call (rated 3/5). Recalibrate weights."
+    },
+    "tags": [
+      "incoming_call",
+      "meeting_conflict",
+      "close_friend",
+      "rank_2_selected"
+    ],
+    "prediction_merge": {
+      "source_episode_id": "EP_002",
+      "prediction_id": "PRED_3276e5bc",
+      "prediction_confidence": 0.96,
+      "selected_candidate": {
+        "rank": 3,
+        "action_id": "ACT_003",
+        "action_type": "send_watch_notification",
+        "description": "Only a notification on the user's watch; the call stays unanswered",
+        "preference_score": 0.0982,
+        "needs_confirmation": false,
+        "confirmation_rule": null,
+        "parameters": {},
+        "draft": null,
+        "draft_source": null,
+        "reason": "",
+        "evidence": []
+      },
+      "selection_rule": "highest preference_score among recommendation ranks 3 and 4",
+      "explanation": "Merged the rank 3 recommendation (send_watch_notification) from the highest-confidence prediction for this situation (confidence 0.96).",
+      "merged_at": "2026-11-29T14:44:18.861529+00:00"
+    }
+  }
+]
