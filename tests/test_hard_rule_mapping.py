@@ -4,9 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import config
-import rules
-
+from prediction_block import config
+from prediction_block import rules
 ALL_16 = [f"HR_{i:03d}" for i in range(1, 17)]
 ACTIONS = ["send_message", "silence_call", "send_watch_notification", "answer_call"]
 

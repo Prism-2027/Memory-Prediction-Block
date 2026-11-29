@@ -1,5 +1,5 @@
 """HTTP wrapper so the action block can call the predictor.
-  uvicorn api:app --port 8010
+  uvicorn prediction_block.api:app --port 8010
 POST /predict  body: {"snapshot": {...Situation Snapshot...}}  ->  PredictionOutput JSON
 POST /outcome  body: {"prediction_id": ..., "selected_action_type": ..., "user_feedback_score": 1-5}  ->  {"ok": true}
 Env: STORE=json|mongo (default json), MEMORY_DIR (json only, default data/persona_A), EMBEDDER=local|none (default local),
@@ -13,11 +13,11 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from action_block_adapter import to_action_block
-from engine import build_engine
-from predict import predict
-from prediction_log import MongoPredictionLog, make_record
-from schemas import PredictionOutput
+from prediction_block.action_block_adapter import to_action_block
+from prediction_block.engine import build_engine
+from prediction_block.predict import predict
+from prediction_block.prediction_log import MongoPredictionLog, make_record
+from prediction_block.schemas import PredictionOutput
 
 load_dotenv()
 app = FastAPI(title="Prediction Block")

@@ -2,10 +2,8 @@
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Set
 
-import config
-import schema_adapter as A
-
-
+from prediction_block import config
+from prediction_block import schema_adapter as A
 def _g(snapshot: Dict[str, Any], name: str, default=None):
     return A.get("snapshot", snapshot, name, default)
 

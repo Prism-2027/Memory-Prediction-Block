@@ -3,11 +3,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from action_block_adapter import to_action_block
+from prediction_block.action_block_adapter import to_action_block
 from fakes import FakeDrafter, FakeLabeler
-from memory_loader import JsonMemoryStore, read_json
-from predict import predict
-from prediction_log import JsonlPredictionLog, make_record
+from prediction_block.memory_loader import JsonMemoryStore, read_json
+from prediction_block.predict import predict
+from prediction_block.prediction_log import JsonlPredictionLog, make_record
 
 
 def run(snap, persona="persona_A"):

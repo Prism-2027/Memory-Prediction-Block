@@ -10,9 +10,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from dotenv import load_dotenv
 
-from engine import build_engine
-from memory_loader import read_json
-from predict import predict
+from prediction_block.engine import build_engine
+from prediction_block.memory_loader import read_json
+from prediction_block.predict import predict
 
 
 def main():

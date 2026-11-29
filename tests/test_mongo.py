@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 mongomock = pytest.importorskip("mongomock")
 from fakes import FakeDrafter, FakeLabeler
-from memory_loader import JsonMemoryStore, MongoMemoryStore, read_json
-from predict import predict
+from prediction_block.memory_loader import JsonMemoryStore, MongoMemoryStore, read_json
+from prediction_block.predict import predict
 
 SNAP = read_json(ROOT / "data/snapshots/snapshot_busy.json")
 PA = ROOT / "data/persona_A"

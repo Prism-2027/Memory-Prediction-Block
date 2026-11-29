@@ -10,14 +10,14 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import config
-import retrieval
-import schema_adapter as A
-import scoring
-import snapshot_utils as su
+from prediction_block import config
+from prediction_block import retrieval
+from prediction_block import schema_adapter as A
+from prediction_block import scoring
+from prediction_block import snapshot_utils as su
 from fakes import FakeDrafter, FakeLabeler
-from memory_loader import JsonMemoryStore, read_json
-from predict import predict
+from prediction_block.memory_loader import JsonMemoryStore, read_json
+from prediction_block.predict import predict
 
 
 def snap(name="snapshot_busy"):

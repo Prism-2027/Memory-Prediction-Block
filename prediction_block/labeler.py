@@ -2,9 +2,9 @@
 import json
 from typing import Any, Dict, List, Optional
 
-import schema_adapter as A
-from llm_client import OpenRouterClient
-from retrieval import MemoryBundle
+from prediction_block import schema_adapter as A
+from prediction_block.llm_client import OpenRouterClient
+from prediction_block.retrieval import MemoryBundle
 
 SYSTEM_PROMPT = """You are the Evidence Labeler of a personal digital twin's Prediction Block.
 

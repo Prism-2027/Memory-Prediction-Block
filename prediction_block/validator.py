@@ -1,10 +1,8 @@
 """Step 5: reject anything the LLM cites that does not exist (no hallucinated evidence)."""
 from typing import Any, Dict, List, Set, Tuple
 
-import config
-import schema_adapter as A
-
-
+from prediction_block import config
+from prediction_block import schema_adapter as A
 def source_of(evidence_id: str) -> str:
     kind = A.kind_of(evidence_id)
     return kind if kind in ("snapshot", "value", "relationship") else "unknown"

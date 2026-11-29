@@ -5,7 +5,7 @@
     "A rule applies when ALL its conditions hold: role in roles (if given) AND every min_ score is reached. At least roles or one min_ score is required.",
     "ban: the action is removed before scoring and shown in blocked_actions as ROLE_<name>. needs_confirmation: the action stays but the user must approve it first.",
     "Action types: send_message, silence_call, send_watch_notification, answer_call.",
-    "Run  python check_role_rules.py --memory data/persona_A  (or --store mongo)  to see which roles exist in the memory and whether these rules match them."
+    "Run  python scripts/check_role_rules.py --memory data/persona_A  (or --store mongo)  to see which roles exist in the memory and whether these rules match them."
   ],
   "rules": [
     {

@@ -3,16 +3,16 @@ JSON memory + local embeddings (RAG) + LLM evidence labeler + LLM message drafte
 from functools import lru_cache
 from typing import Optional, Tuple
 
-from drafter import OpenRouterDrafter
-from labeler import OpenRouterLabeler
-from llm_client import OpenRouterClient
-from memory_loader import JsonMemoryStore, MongoMemoryStore
+from prediction_block.drafter import OpenRouterDrafter
+from prediction_block.labeler import OpenRouterLabeler
+from prediction_block.llm_client import OpenRouterClient
+from prediction_block.memory_loader import JsonMemoryStore, MongoMemoryStore
 
 
 @lru_cache(maxsize=1)
 def _local_embedder():
     try:
-        from embedder import LocalEmbedder
+        from prediction_block.embedder import LocalEmbedder
         return LocalEmbedder()
     except ImportError as exc:
         raise RuntimeError("RAG needs the embedding model: run  pip install sentence-transformers  "

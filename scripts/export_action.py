@@ -1,8 +1,8 @@
 """Run one prediction (real LLM + RAG), write what the action block receives, and log it.
 
-  python export_action.py --snapshot data/snapshots/snapshot_busy.json --store mongo
-  python export_action.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
-  python export_action.py ... --schema-module action_schema   (validate against the action block's schema file)
+  python scripts/export_action.py --snapshot data/snapshots/snapshot_busy.json --store mongo
+  python scripts/export_action.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
+  python scripts/export_action.py ... --schema-module action_schema   (validate against the action block's schema file)
 
 Writes (UTF-8) into --out-dir (default: output):
   prediction_output.json    everything the predictor produced, incl. refusal and debug (the source of truth)
@@ -10,6 +10,11 @@ Writes (UTF-8) into --out-dir (default: output):
   predictions.jsonl         append-only log of every run (see prediction_log.py); --no-log to skip
 --schema-module is the NAME of the action block's schema file without .py (put that file in this folder).
 """
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+
 import argparse
 import importlib
 import json
@@ -20,11 +25,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import ValidationError
 
-from action_block_adapter import to_action_block
-from engine import build_engine
-from memory_loader import read_json
-from predict import predict
-from prediction_log import JsonlPredictionLog, make_record
+from prediction_block.action_block_adapter import to_action_block
+from prediction_block.engine import build_engine
+from prediction_block.memory_loader import read_json
+from prediction_block.predict import predict
+from prediction_block.prediction_log import JsonlPredictionLog, make_record
 
 
 def validate_with(module_name, snapshot, payload) -> bool:
@@ -89,7 +94,7 @@ def main():
         JsonlPredictionLog(str(d / "predictions.jsonl")).append(
             make_record(out, snapshot, payload, a.store, a.embedder, model))
     if a.mongo_log:
-        from prediction_log import MongoPredictionLog
+        from prediction_block.prediction_log import MongoPredictionLog
         try:
             MongoPredictionLog().append(make_record(out, snapshot, payload, a.store, a.embedder,
                 getattr(getattr(labeler, "client", None), "model", None) or os.environ.get("PREDICTOR_MODEL")))

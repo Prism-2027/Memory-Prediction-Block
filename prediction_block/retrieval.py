@@ -2,10 +2,10 @@
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
-import config
-import schema_adapter as A
-import snapshot_utils as su
-from memory_loader import MemoryStore
+from prediction_block import config
+from prediction_block import schema_adapter as A
+from prediction_block import snapshot_utils as su
+from prediction_block.memory_loader import MemoryStore
 
 
 @dataclass

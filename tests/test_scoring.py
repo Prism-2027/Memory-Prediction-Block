@@ -4,10 +4,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import config
-import scoring
-
-
+from prediction_block import config
+from prediction_block import scoring
 def test_softmax_worked_example():
     P = scoring.softmax({"a": 1.2, "b": 0.9, "c": 0.3})
     assert math.isclose(sum(P.values()), 1.0)

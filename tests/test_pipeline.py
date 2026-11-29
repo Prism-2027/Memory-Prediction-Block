@@ -5,14 +5,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import rules
+from prediction_block import rules
 from fakes import FakeDrafter, FakeLabeler
-from memory_loader import JsonMemoryStore
-from predict import predict
-from retrieval import build_bundle
-import validator
-
-
+from prediction_block.memory_loader import JsonMemoryStore
+from prediction_block.predict import predict
+from prediction_block.retrieval import build_bundle
+from prediction_block import validator
 def load(name):
     return json.loads((ROOT / "data" / "snapshots" / f"{name}.json").read_text(encoding="utf-8"))
 
@@ -127,7 +125,7 @@ def test_draft_is_attached_to_send_message_only(monkeypatch):
 
 
 def test_draft_only_when_send_message_ranks_high_enough(monkeypatch):
-    import config
+    from prediction_block import config
     monkeypatch.setattr(config, "DRAFT_IF_RANK_AT_MOST", 1)
     b = run_with_drafter("persona_B")                  # persona B: send_message is only #2
     assert next(r for r in b.recommendations if r.action_type == "send_message").draft is None

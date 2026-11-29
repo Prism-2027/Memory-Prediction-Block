@@ -3,9 +3,9 @@ import math
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-import config
-import schema_adapter as A
-from snapshot_utils import parse_time
+from prediction_block import config
+from prediction_block import schema_adapter as A
+from prediction_block.snapshot_utils import parse_time
 
 
 # ---------- Step 1: evidence contribution ----------

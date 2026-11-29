@@ -4,10 +4,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List
 
-import config
-import schema_adapter as A
-
-
+from prediction_block import config
+from prediction_block import schema_adapter as A
 @dataclass
 class RuleResult:
     banned: Dict[str, str] = field(default_factory=dict)         # action_type -> rule_id
@@ -96,7 +94,7 @@ _cache: dict = {}
 
 def load_role_rules(path: str = None) -> List[dict]:
     """Reads role_rules.json (next to this file, or the given path). A missing file means no role rules."""
-    p = Path(path) if path else Path(__file__).resolve().parent / config.ROLE_RULES_FILE
+    p = Path(path) if path else Path(__file__).resolve().parent.parent / "settings" / config.ROLE_RULES_FILE
     if not p.exists():
         return []
     key = (str(p), p.stat().st_mtime_ns)               # re-read automatically when the file is edited

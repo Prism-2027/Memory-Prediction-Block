@@ -3,15 +3,19 @@ It prints databases, collections, document counts and the FIELD NAMES of one sam
 per collection (no values), and checks them against schema_adapter.PATHS.
 
   1. put the connection string in .env as:  MONGODB_URI=mongodb+srv://user:password@cluster/...
-  2. python inspect_mongo.py
+  2. python scripts/inspect_mongo.py
 Paste the printed report (it contains no password and no data values) to get the store wired up.
 """
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+
 import os
 import sys
 from typing import Any, Dict, Iterator, List
 
-import schema_adapter as A
-
+from prediction_block import schema_adapter as A
 SYSTEM_DBS = {"admin", "local", "config"}
 ENTITY_OF_KIND = {"value": "value", "relationship": "relationship", "episode": "episode"}
 

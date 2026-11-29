@@ -50,18 +50,18 @@ The first run with `--embedder local` downloads a ~90 MB embedding model.
 ## Run
 
 ```
-python run_demo.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
-python explain.py  --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A   # WHY it came out so
-python run_demo.py ... --embedder none      # skip RAG (structured episode matching only)
-python run_demo.py ... --json               # full output incl. debug
-python run_demo.py ... --store mongo        # read memory from MongoDB instead of JSON files
-python export_action.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A   # output for the action block
-python inspect_mongo.py                     # read-only look at the memory database
-python check_role_rules.py --store mongo    # do role_rules.json and the roles in memory match?
+python scripts/run_demo.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
+python scripts/explain.py  --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A   # WHY it came out so
+python scripts/run_demo.py ... --embedder none      # skip RAG (structured episode matching only)
+python scripts/run_demo.py ... --json               # full output incl. debug
+python scripts/run_demo.py ... --store mongo        # read memory from MongoDB instead of JSON files
+python scripts/export_action.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A   # output for the action block
+python scripts/inspect_mongo.py                     # read-only look at the memory database
+python scripts/check_role_rules.py --store mongo    # do role_rules.json and the roles in memory match?
 python -m pytest -q                         # tests use stand-ins from tests/fakes.py, no API key needed
 python eval/run_eval.py                     # mini evaluation with the real LLM
-uvicorn api:app --port 8010                 # server for the action block (see API below)
-python try_api.py                           # with the server running: one /predict and one /outcome call
+uvicorn prediction_block.api:app --port 8010                 # server for the action block (see API below)
+python scripts/try_api.py                           # with the server running: one /predict and one /outcome call
 ```
 
 ## API (`api.py`)
@@ -116,7 +116,7 @@ The team edits the file, no code change is needed:
 - `ban`: the action is removed and appears in `blocked_actions` as `ROLE_<name>`. `needs_confirmation`: the action stays, the user must approve it.
 - A hard rule (HR_xxx) on the same action wins the label; a ban beats a confirmation.
 - A wrong file (unknown action, bad JSON, rule that would hit every caller) raises an error instead of silently switching rules off.
-- `python check_role_rules.py --store mongo` lists every relationship, the rules that hit it, and warns about roles in the file that no relationship has (usually a spelling difference).
+- `python scripts/check_role_rules.py --store mongo` lists every relationship, the rules that hit it, and warns about roles in the file that no relationship has (usually a spelling difference).
 
 These role rules are separate from the soft preferences in Value Memory (for example VAL_003), which only push the ranking.
 

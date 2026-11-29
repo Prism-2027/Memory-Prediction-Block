@@ -1,8 +1,8 @@
 """Test doubles. Production code never imports this file: the real engine always uses the LLM."""
 from typing import Any, Dict, List
 
-import schema_adapter as A
-from drafter import DraftResult
+from prediction_block import schema_adapter as A
+from prediction_block.drafter import DraftResult
 
 
 class FakeLabeler:

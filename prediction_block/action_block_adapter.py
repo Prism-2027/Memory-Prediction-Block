@@ -11,8 +11,8 @@ The action block must NOT act on its own when prediction.status is "refused".
 """
 from typing import Any, Dict, List
 
-import snapshot_utils as su
-from schemas import PredictionOutput
+from prediction_block import snapshot_utils as su
+from prediction_block.schemas import PredictionOutput
 
 TOP_N = 3
 NO_REASON = "No direct evidence for this action; ranked by the remaining probability."

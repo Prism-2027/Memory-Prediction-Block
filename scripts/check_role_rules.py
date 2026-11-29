@@ -1,17 +1,20 @@
 """Read-only: do the roles in role_rules.json match the roles that really exist in the Relationship memory?
-  python check_role_rules.py --memory data/persona_A
-  python check_role_rules.py --store mongo            (MONGODB_URI from .env)
+  python scripts/check_role_rules.py --memory data/persona_A
+  python scripts/check_role_rules.py --store mongo            (MONGODB_URI from .env)
 Prints every relationship (id, name, role, scores) with the rules that hit it, then warns about rule roles that no
 relationship has (usually a spelling difference) and about roles that have no rule at all."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+
 import argparse
 import sys
 
 from dotenv import load_dotenv
 
-import rules
-import schema_adapter as A
-
-
+from prediction_block import rules
+from prediction_block import schema_adapter as A
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -24,10 +27,10 @@ def main():
     try:
         rule_list = rules.load_role_rules(a.rules)
         if a.store == "mongo":
-            from memory_loader import MongoMemoryStore
+            from prediction_block.memory_loader import MongoMemoryStore
             store = MongoMemoryStore()
         elif a.memory:
-            from memory_loader import JsonMemoryStore
+            from prediction_block.memory_loader import JsonMemoryStore
             store = JsonMemoryStore(a.memory)
         else:
             sys.exit("error: give --memory <folder> or --store mongo")

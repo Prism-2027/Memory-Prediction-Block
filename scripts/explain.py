@@ -1,18 +1,23 @@
 """Explain WHY a prediction came out the way it did (same arguments as run_demo.py).
-  python explain.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
+  python scripts/explain.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
 Shows, per action: every piece of evidence that pushed it up or down, the episodic part,
 the retrieved episodes with similarity, the message draft, and any problems with the LLM's answers."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+
 import argparse
 import sys
 
 from dotenv import load_dotenv
 
-import config
-import schema_adapter as A
-from engine import build_engine
-from memory_loader import read_json
-from predict import predict
-from retrieval import build_bundle
+from prediction_block import config
+from prediction_block import schema_adapter as A
+from prediction_block.engine import build_engine
+from prediction_block.memory_loader import read_json
+from prediction_block.predict import predict
+from prediction_block.retrieval import build_bundle
 
 
 def main():

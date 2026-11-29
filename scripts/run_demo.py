@@ -1,19 +1,24 @@
 """Run one prediction with the real LLM (labels + English message) and RAG episode retrieval.
 
-  python run_demo.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
-  python run_demo.py ... --embedder none     (skip the embedding model)
-  python run_demo.py ... --json              (full output incl. debug)
+  python scripts/run_demo.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
+  python scripts/run_demo.py ... --embedder none     (skip the embedding model)
+  python scripts/run_demo.py ... --json              (full output incl. debug)
 
 Needs .env with OPENROUTER_API_KEY (and PREDICTOR_MODEL).
 """
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+
 import argparse
 import sys
 
 from dotenv import load_dotenv
 
-from engine import build_engine
-from memory_loader import read_json
-from predict import predict
+from prediction_block.engine import build_engine
+from prediction_block.memory_loader import read_json
+from prediction_block.predict import predict
 
 
 def main():
