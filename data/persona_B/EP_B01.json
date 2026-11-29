@@ -1,0 +1,34 @@
+{
+  "_id": "EP_B01",
+  "user_id": "USER_001",
+  "situation_id": "SIT_B01",
+  "timestamp": "2026-11-18T11:00:00+00:00",
+  "entities_involved": [
+    "PERSON_001"
+  ],
+  "context_summary": {
+    "situation_type": "communication",
+    "situation_subtype": "incoming_call",
+    "user_activity": "meeting",
+    "stress_level": "medium",
+    "trigger_summary": "Colleague called during a meeting"
+  },
+  "decision_and_outcome": {
+    "selected_action": {
+      "rank": 1,
+      "action_id": "ACT_002",
+      "action_type": "silence_call",
+      "selection_source": "user"
+    },
+    "evaluation": {
+      "top_1_matched": true,
+      "user_feedback_score": 5
+    }
+  },
+  "tags": [
+    "incoming_call",
+    "colleague",
+    "meeting_conflict"
+  ],
+  "_note": "Synthetic persona B fixture."
+}

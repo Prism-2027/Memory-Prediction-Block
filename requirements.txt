@@ -1,0 +1,10 @@
+pydantic>=2
+requests
+python-dotenv
+sentence-transformers   # RAG: local embedding model for episode retrieval (downloads ~90 MB on first run)
+pytest
+# only for api.py
+fastapi
+uvicorn
+httpx
+pymongo
