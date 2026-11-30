@@ -1,0 +1,2057 @@
+[
+  {
+    "_id": "REL_USER001_PERSON001",
+    "user_id": "USER_001",
+    "person_id": "PERSON_001",
+    "identity": {
+      "name": "Rahul",
+      "aliases": [
+        "Rahul Sharma",
+        "Bro"
+      ],
+      "role": "close_friend",
+      "contact_identifiers": [
+        {
+          "platform": "phone",
+          "value": "+91-9876543210"
+        },
+        {
+          "platform": "email",
+          "value": "rahul@example.com"
+        }
+      ]
+    },
+    "scores": {
+      "closeness": {
+        "value": 0.8163,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.696818+00:00",
+        "evidence_ids": [
+          "EP_001",
+          "EP_002",
+          "EP_004",
+          "EP_015",
+          "EP_026",
+          "EP_031",
+          "EP_049",
+          "EP_058",
+          "EP_060",
+          "EP_075",
+          "EP_077",
+          "EP_080",
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098",
+          "EP_F25ED1",
+          "LP_EP_PRED_3276e5bc"
+        ]
+      },
+      "trust": {
+        "value": 0.8463,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.696818+00:00",
+        "evidence_ids": [
+          "EP_001",
+          "EP_002",
+          "EP_004",
+          "EP_015",
+          "EP_026",
+          "EP_031",
+          "EP_049",
+          "EP_058",
+          "EP_060",
+          "EP_075",
+          "EP_077",
+          "EP_080",
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098",
+          "EP_F25ED1",
+          "LP_EP_PRED_3276e5bc"
+        ]
+      },
+      "importance": {
+        "value": 0.915,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.696818+00:00",
+        "evidence_ids": [
+          "EP_001",
+          "EP_002",
+          "EP_004",
+          "EP_015",
+          "EP_026",
+          "EP_031",
+          "EP_049",
+          "EP_058",
+          "EP_060",
+          "EP_075",
+          "EP_077",
+          "EP_080",
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098",
+          "EP_F25ED1",
+          "LP_EP_PRED_3276e5bc"
+        ]
+      }
+    },
+    "tie_state": {
+      "current_status": "active_positive",
+      "recent_tension": false,
+      "relationship_trend": "stable",
+      "support_balance": "mutual",
+      "interaction_reciprocity": 0.8,
+      "last_interaction_at": "2026-11-19T21:15:00+05:30",
+      "source": "inferred",
+      "confidence": 0.95,
+      "evidence_ids": [
+        "EP_001",
+        "EP_002",
+        "EP_004",
+        "EP_015",
+        "EP_026",
+        "EP_031",
+        "EP_049",
+        "EP_058",
+        "EP_060",
+        "EP_075",
+        "EP_077",
+        "EP_080",
+        "EP_085",
+        "EP_091",
+        "EP_093",
+        "EP_096",
+        "EP_098",
+        "EP_F25ED1",
+        "LP_EP_PRED_3276e5bc"
+      ]
+    },
+    "interaction_stats": {
+      "total_interactions": 120,
+      "calls_count": 35,
+      "messages_count": 75,
+      "meetings_count": 10,
+      "average_interactions_per_week": 9.33,
+      "average_response_time_minutes": 12,
+      "user_initiation_ratio": 0.4,
+      "other_person_initiation_ratio": 0.6,
+      "calculation_period_days": 90,
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "communication_preferences": {
+      "preferred_channels": [
+        "call",
+        "whatsapp"
+      ],
+      "preferred_contact_times": [
+        "evening",
+        "afternoon"
+      ],
+      "source": "inferred",
+      "confidence": 0.85,
+      "evidence_ids": [
+        "EP_042",
+        "EP_045"
+      ]
+    },
+    "behavioral_patterns": {
+      "user_behavior": [
+        {
+          "pattern": "usually_answers_calls",
+          "frequency": "frequent",
+          "confidence": 0.9,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_042"
+          ]
+        },
+        {
+          "pattern": "replies_to_messages_within_15_minutes",
+          "frequency": "frequent",
+          "confidence": 0.85,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_042",
+            "EP_045"
+          ]
+        },
+        {
+          "pattern": "frequently_discusses_academic_and_personal_matters",
+          "frequency": "frequent",
+          "confidence": 0.85,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_045"
+          ]
+        }
+      ],
+      "other_person_behavior": [
+        {
+          "pattern": "rarely_calls_unless_urgent_or_important",
+          "frequency": "occasional",
+          "confidence": 0.85,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_042"
+          ]
+        },
+        {
+          "pattern": "regularly_shares_personal_updates",
+          "frequency": "frequent",
+          "confidence": 0.85,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_045"
+          ]
+        }
+      ],
+      "observed_since": "2026-09-01",
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "relationship_boundaries": {
+      "known_boundaries": [
+        "Prefers not to discuss highly personal matters in group conversations"
+      ],
+      "sensitive_topics": [
+        "Personal family matters"
+      ],
+      "interaction_restrictions": [
+        "Avoid sharing private conversations without user approval"
+      ],
+      "source": "stated",
+      "confidence": 1.0,
+      "evidence_ids": [
+        "EP_050"
+      ]
+    },
+    "shared_context": {
+      "known_connections": [
+        "College",
+        "Mutual friends"
+      ],
+      "shared_activities": [
+        "Gaming",
+        "College events",
+        "Casual outings"
+      ],
+      "common_interests": [
+        "Technology",
+        "Gaming",
+        "Movies"
+      ],
+      "significant_shared_events": [
+        {
+          "event_id": "EP_030",
+          "event_type": "shared_activity",
+          "description": "Attended a college event together",
+          "impact_on_relationship": "positive",
+          "timestamp": "2026-10-15T18:00:00+05:30"
+        },
+        {
+          "event_id": "EP_042",
+          "event_type": "meaningful_interaction",
+          "description": "Had a long personal conversation",
+          "impact_on_relationship": "positive",
+          "timestamp": "2026-11-10T20:30:00+05:30"
+        },
+        {
+          "event_id": "EP_045",
+          "event_type": "meaningful_interaction",
+          "description": "User answered Rahul's call during a busy academic schedule",
+          "impact_on_relationship": "positive",
+          "timestamp": "2026-11-19T21:15:00+05:30"
+        }
+      ]
+    },
+    "score_history": [
+      {
+        "metric": "closeness",
+        "old_value": 0.8,
+        "new_value": 0.9,
+        "reason": "User explicitly identified Rahul as a close friend",
+        "evidence_ids": [
+          "PERSONA_BANK_SEED_01"
+        ],
+        "timestamp": "2026-11-15T10:00:00+05:30"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.8,
+        "new_value": 0.85,
+        "reason": "Repeated personal conversations and mutual support",
+        "evidence_ids": [
+          "EP_042"
+        ],
+        "timestamp": "2026-11-19T18:00:00+05:30"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.9,
+        "new_value": 0.84,
+        "reason": "Recalculated from 17 episodes (F=0.93, R=0.9, E=0.65, B=0.85)",
+        "evidence_ids": [
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098"
+        ],
+        "timestamp": "2026-11-27T17:19:31.719464+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.84,
+        "new_value": 0.83,
+        "reason": "Recalculated from 17 episodes (F=0.93, R=0.9, E=0.65, B=0.8)",
+        "evidence_ids": [
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.85,
+        "new_value": 0.84,
+        "reason": "Recalculated from 17 episodes (P_fb=0.79, N_clean=0.94, B=0.8)",
+        "evidence_ids": [
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.9,
+        "new_value": 0.91,
+        "reason": "Recalculated from 17 episodes (W_role=0.85, A_priority=1.0, R=0.9)",
+        "evidence_ids": [
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.83,
+        "new_value": 0.7004,
+        "timestamp": "2026-11-29T19:38:39.775565+00:00",
+        "evidence_ids": [
+          "EP_001",
+          "EP_002",
+          "EP_004",
+          "EP_015",
+          "EP_026",
+          "EP_031",
+          "EP_049",
+          "EP_058",
+          "EP_060",
+          "EP_075",
+          "EP_077",
+          "EP_080",
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098",
+          "EP_F25ED1"
+        ]
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.84,
+        "new_value": 0.98,
+        "timestamp": "2026-11-29T19:38:39.775565+00:00",
+        "evidence_ids": [
+          "EP_001",
+          "EP_002",
+          "EP_004",
+          "EP_015",
+          "EP_026",
+          "EP_031",
+          "EP_049",
+          "EP_058",
+          "EP_060",
+          "EP_075",
+          "EP_077",
+          "EP_080",
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098",
+          "EP_F25ED1"
+        ]
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.91,
+        "new_value": 0.695,
+        "timestamp": "2026-11-29T19:38:39.775565+00:00",
+        "evidence_ids": [
+          "EP_001",
+          "EP_002",
+          "EP_004",
+          "EP_015",
+          "EP_026",
+          "EP_031",
+          "EP_049",
+          "EP_058",
+          "EP_060",
+          "EP_075",
+          "EP_077",
+          "EP_080",
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098",
+          "EP_F25ED1"
+        ]
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.7004,
+        "new_value": 0.8163,
+        "reason": "Recalculated from 19 episodes using PDF formula (F=0.93, R=0.90, E=0.58, B=0.80).",
+        "evidence_ids": [
+          "EP_001",
+          "EP_002",
+          "EP_004",
+          "EP_015",
+          "EP_026",
+          "EP_031",
+          "EP_049",
+          "EP_058",
+          "EP_060",
+          "EP_075",
+          "EP_077",
+          "EP_080",
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098",
+          "EP_F25ED1",
+          "LP_EP_PRED_3276e5bc"
+        ],
+        "timestamp": "2026-11-30T05:54:27.696818+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.98,
+        "new_value": 0.8463,
+        "reason": "Recalculated from 19 episodes using PDF formula (F=0.93, R=0.90, E=0.58, B=0.80).",
+        "evidence_ids": [
+          "EP_001",
+          "EP_002",
+          "EP_004",
+          "EP_015",
+          "EP_026",
+          "EP_031",
+          "EP_049",
+          "EP_058",
+          "EP_060",
+          "EP_075",
+          "EP_077",
+          "EP_080",
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098",
+          "EP_F25ED1",
+          "LP_EP_PRED_3276e5bc"
+        ],
+        "timestamp": "2026-11-30T05:54:27.696818+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.695,
+        "new_value": 0.915,
+        "reason": "Recalculated from 19 episodes using PDF formula (F=0.93, R=0.90, E=0.58, B=0.80).",
+        "evidence_ids": [
+          "EP_001",
+          "EP_002",
+          "EP_004",
+          "EP_015",
+          "EP_026",
+          "EP_031",
+          "EP_049",
+          "EP_058",
+          "EP_060",
+          "EP_075",
+          "EP_077",
+          "EP_080",
+          "EP_085",
+          "EP_091",
+          "EP_093",
+          "EP_096",
+          "EP_098",
+          "EP_F25ED1",
+          "LP_EP_PRED_3276e5bc"
+        ],
+        "timestamp": "2026-11-30T05:54:27.696818+00:00"
+      }
+    ],
+    "metadata": {
+      "created_at": "2026-09-01T10:00:00+05:30",
+      "updated_at": "2026-11-30T05:54:27.696818+00:00",
+      "last_verified_at": "2026-11-15T10:00:00+05:30",
+      "schema_version": "2.0"
+    }
+  },
+  {
+    "_id": "REL_USER001_PERSON002",
+    "user_id": "USER_001",
+    "person_id": "PERSON_002",
+    "identity": {
+      "name": "Mom",
+      "aliases": [
+        "Maa",
+        "Mummy"
+      ],
+      "role": "parent",
+      "contact_identifiers": [
+        {
+          "platform": "phone",
+          "value": "+91-9811001122"
+        },
+        {
+          "platform": "whatsapp",
+          "value": "+91-9811001122"
+        }
+      ]
+    },
+    "scores": {
+      "closeness": {
+        "value": 0.9121,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.697290+00:00",
+        "evidence_ids": [
+          "EP_005",
+          "EP_007",
+          "EP_009",
+          "EP_021",
+          "EP_030",
+          "EP_034",
+          "EP_036",
+          "EP_046",
+          "EP_050",
+          "EP_051",
+          "EP_055",
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ]
+      },
+      "trust": {
+        "value": 0.8463,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.697290+00:00",
+        "evidence_ids": [
+          "EP_005",
+          "EP_007",
+          "EP_009",
+          "EP_021",
+          "EP_030",
+          "EP_034",
+          "EP_036",
+          "EP_046",
+          "EP_050",
+          "EP_051",
+          "EP_055",
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ]
+      },
+      "importance": {
+        "value": 0.924,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.697290+00:00",
+        "evidence_ids": [
+          "EP_005",
+          "EP_007",
+          "EP_009",
+          "EP_021",
+          "EP_030",
+          "EP_034",
+          "EP_036",
+          "EP_046",
+          "EP_050",
+          "EP_051",
+          "EP_055",
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ]
+      }
+    },
+    "tie_state": {
+      "current_status": "active_positive",
+      "recent_tension": false,
+      "relationship_trend": "stable",
+      "support_balance": "mutual",
+      "interaction_reciprocity": 0.9,
+      "last_interaction_at": "2026-11-20T09:00:00+05:30",
+      "source": "inferred",
+      "confidence": 0.95,
+      "evidence_ids": [
+        "EP_005",
+        "EP_007",
+        "EP_009",
+        "EP_021",
+        "EP_030",
+        "EP_034",
+        "EP_036",
+        "EP_046",
+        "EP_050",
+        "EP_051",
+        "EP_055",
+        "EP_062",
+        "EP_064",
+        "EP_069",
+        "EP_089",
+        "EP_099"
+      ]
+    },
+    "interaction_stats": {
+      "total_interactions": 180,
+      "calls_count": 90,
+      "messages_count": 85,
+      "meetings_count": 5,
+      "average_interactions_per_week": 14.0,
+      "average_response_time_minutes": 5,
+      "user_initiation_ratio": 0.45,
+      "other_person_initiation_ratio": 0.55,
+      "calculation_period_days": 90,
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "communication_preferences": {
+      "preferred_channels": [
+        "call",
+        "whatsapp"
+      ],
+      "preferred_contact_times": [
+        "morning",
+        "night"
+      ],
+      "source": "inferred",
+      "confidence": 0.95,
+      "evidence_ids": [
+        "EP_012",
+        "EP_060"
+      ]
+    },
+    "behavioral_patterns": {
+      "user_behavior": [
+        {
+          "pattern": "always_reassures_quickly_if_unable_to_pick_up",
+          "frequency": "frequent",
+          "confidence": 0.95,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_012",
+            "EP_060"
+          ]
+        },
+        {
+          "pattern": "calls_back_immediately_after_classes_or_meetings",
+          "frequency": "frequent",
+          "confidence": 0.92,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_060"
+          ]
+        }
+      ],
+      "other_person_behavior": [
+        {
+          "pattern": "worries_if_repeated_calls_go_unanswered",
+          "frequency": "frequent",
+          "confidence": 0.94,
+          "source": "stated",
+          "evidence_ids": [
+            "PERSONA_BANK_SEED_02",
+            "EP_012"
+          ]
+        },
+        {
+          "pattern": "checks_in_on_meals_and_health_daily",
+          "frequency": "frequent",
+          "confidence": 0.9,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_060"
+          ]
+        }
+      ],
+      "observed_since": "2026-09-01",
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "relationship_boundaries": {
+      "known_boundaries": [
+        "Never leave repeated calls unanswered without a quick reassuring text"
+      ],
+      "sensitive_topics": [
+        "Late-night stress or academic burnout details"
+      ],
+      "interaction_restrictions": [
+        "Keep automated replies warm and reassuring, never robotic"
+      ],
+      "source": "stated",
+      "confidence": 1.0,
+      "evidence_ids": [
+        "PERSONA_BANK_SEED_02"
+      ]
+    },
+    "shared_context": {
+      "known_connections": [
+        "Family",
+        "Home"
+      ],
+      "shared_activities": [
+        "Family dinners",
+        "Weekend video calls"
+      ],
+      "common_interests": [
+        "Health",
+        "Family updates"
+      ],
+      "significant_shared_events": [
+        {
+          "event_id": "EP_012",
+          "event_type": "meaningful_interaction",
+          "description": "Sent reassuring text during lab session and called back right after",
+          "impact_on_relationship": "positive",
+          "timestamp": "2026-10-30T15:30:00+05:30"
+        },
+        {
+          "event_id": "EP_060",
+          "event_type": "routine_check_in",
+          "description": "Long Sunday evening catch-up call",
+          "impact_on_relationship": "positive",
+          "timestamp": "2026-11-15T20:00:00+05:30"
+        }
+      ]
+    },
+    "score_history": [
+      {
+        "metric": "importance",
+        "old_value": 0.95,
+        "new_value": 1.0,
+        "reason": "Seeded as highest priority emergency and family contact",
+        "evidence_ids": [
+          "PERSONA_BANK_SEED_02"
+        ],
+        "timestamp": "2026-11-15T10:00:00+05:30"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.98,
+        "new_value": 0.91,
+        "reason": "Recalculated from 16 episodes (F=1.0, R=0.96, E=0.75, B=0.9)",
+        "evidence_ids": [
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ],
+        "timestamp": "2026-11-27T17:19:31.719464+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.91,
+        "new_value": 0.91,
+        "reason": "Recalculated from 16 episodes (F=1.0, R=0.96, E=0.75, B=0.9)",
+        "evidence_ids": [
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.98,
+        "new_value": 0.85,
+        "reason": "Recalculated from 16 episodes (P_fb=0.8, N_clean=0.88, B=0.9)",
+        "evidence_ids": [
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 1.0,
+        "new_value": 0.92,
+        "reason": "Recalculated from 16 episodes (W_role=1.0, A_priority=0.81, R=0.96)",
+        "evidence_ids": [
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.91,
+        "new_value": 0.9121,
+        "reason": "Recalculated from 16 episodes using PDF formula (F=1.00, R=0.96, E=0.75, B=0.90).",
+        "evidence_ids": [
+          "EP_005",
+          "EP_007",
+          "EP_009",
+          "EP_021",
+          "EP_030",
+          "EP_034",
+          "EP_036",
+          "EP_046",
+          "EP_050",
+          "EP_051",
+          "EP_055",
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ],
+        "timestamp": "2026-11-30T05:54:27.697290+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.85,
+        "new_value": 0.8463,
+        "reason": "Recalculated from 16 episodes using PDF formula (F=1.00, R=0.96, E=0.75, B=0.90).",
+        "evidence_ids": [
+          "EP_005",
+          "EP_007",
+          "EP_009",
+          "EP_021",
+          "EP_030",
+          "EP_034",
+          "EP_036",
+          "EP_046",
+          "EP_050",
+          "EP_051",
+          "EP_055",
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ],
+        "timestamp": "2026-11-30T05:54:27.697290+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.92,
+        "new_value": 0.924,
+        "reason": "Recalculated from 16 episodes using PDF formula (F=1.00, R=0.96, E=0.75, B=0.90).",
+        "evidence_ids": [
+          "EP_005",
+          "EP_007",
+          "EP_009",
+          "EP_021",
+          "EP_030",
+          "EP_034",
+          "EP_036",
+          "EP_046",
+          "EP_050",
+          "EP_051",
+          "EP_055",
+          "EP_062",
+          "EP_064",
+          "EP_069",
+          "EP_089",
+          "EP_099"
+        ],
+        "timestamp": "2026-11-30T05:54:27.697290+00:00"
+      }
+    ],
+    "metadata": {
+      "created_at": "2026-09-01T10:00:00+05:30",
+      "updated_at": "2026-11-30T05:54:27.697290+00:00",
+      "last_verified_at": "2026-11-15T10:00:00+05:30",
+      "schema_version": "2.0"
+    }
+  },
+  {
+    "_id": "REL_USER001_PERSON003",
+    "user_id": "USER_001",
+    "person_id": "PERSON_003",
+    "identity": {
+      "name": "Prof. Sharma",
+      "aliases": [
+        "Dr. Sharma",
+        "Sharma Sir"
+      ],
+      "role": "professor",
+      "contact_identifiers": [
+        {
+          "platform": "email",
+          "value": "prof.sharma@university.edu"
+        },
+        {
+          "platform": "phone",
+          "value": "+91-9815500999"
+        }
+      ]
+    },
+    "scores": {
+      "closeness": {
+        "value": 0.5857,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.697647+00:00",
+        "evidence_ids": [
+          "EP_010",
+          "EP_011",
+          "EP_012",
+          "EP_020",
+          "EP_022",
+          "EP_025",
+          "EP_052",
+          "EP_063",
+          "EP_074",
+          "EP_076",
+          "EP_082",
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ]
+      },
+      "trust": {
+        "value": 0.8331,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.697647+00:00",
+        "evidence_ids": [
+          "EP_010",
+          "EP_011",
+          "EP_012",
+          "EP_020",
+          "EP_022",
+          "EP_025",
+          "EP_052",
+          "EP_063",
+          "EP_074",
+          "EP_076",
+          "EP_082",
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ]
+      },
+      "importance": {
+        "value": 0.7806,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.697647+00:00",
+        "evidence_ids": [
+          "EP_010",
+          "EP_011",
+          "EP_012",
+          "EP_020",
+          "EP_022",
+          "EP_025",
+          "EP_052",
+          "EP_063",
+          "EP_074",
+          "EP_076",
+          "EP_082",
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ]
+      }
+    },
+    "tie_state": {
+      "current_status": "active_professional",
+      "recent_tension": false,
+      "relationship_trend": "stable",
+      "support_balance": "mentor_mentee",
+      "interaction_reciprocity": 1.0,
+      "last_interaction_at": "2026-11-18T11:00:00+05:30",
+      "source": "inferred",
+      "confidence": 0.95,
+      "evidence_ids": [
+        "EP_010",
+        "EP_011",
+        "EP_012",
+        "EP_020",
+        "EP_022",
+        "EP_025",
+        "EP_052",
+        "EP_063",
+        "EP_074",
+        "EP_076",
+        "EP_082",
+        "EP_087",
+        "EP_088",
+        "EP_090",
+        "EP_094",
+        "EP_097"
+      ]
+    },
+    "interaction_stats": {
+      "total_interactions": 28,
+      "calls_count": 2,
+      "messages_count": 18,
+      "meetings_count": 8,
+      "average_interactions_per_week": 2.18,
+      "average_response_time_minutes": 45,
+      "user_initiation_ratio": 0.5,
+      "other_person_initiation_ratio": 0.5,
+      "calculation_period_days": 90,
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "communication_preferences": {
+      "preferred_channels": [
+        "email"
+      ],
+      "preferred_contact_times": [
+        "morning",
+        "afternoon"
+      ],
+      "source": "inferred",
+      "confidence": 0.92,
+      "evidence_ids": [
+        "EP_021",
+        "EP_072"
+      ]
+    },
+    "behavioral_patterns": {
+      "user_behavior": [
+        {
+          "pattern": "always_reviews_drafts_carefully_before_replying",
+          "frequency": "frequent",
+          "confidence": 0.95,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_021",
+            "EP_072"
+          ]
+        },
+        {
+          "pattern": "adds_deadline_emails_to_calendar_immediately",
+          "frequency": "frequent",
+          "confidence": 0.88,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_072"
+          ]
+        }
+      ],
+      "other_person_behavior": [
+        {
+          "pattern": "sends_strict_academic_deadlines_via_email",
+          "frequency": "frequent",
+          "confidence": 0.9,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_021",
+            "EP_072"
+          ]
+        }
+      ],
+      "observed_since": "2026-09-01",
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "relationship_boundaries": {
+      "known_boundaries": [
+        "Maintain formal academic tone at all times",
+        "Avoid contacting outside working hours unless urgent"
+      ],
+      "sensitive_topics": [
+        "Personal excuses or informal slang"
+      ],
+      "interaction_restrictions": [
+        "NEVER send autonomous emails or messages; always require explicit user approval"
+      ],
+      "source": "stated",
+      "confidence": 1.0,
+      "evidence_ids": [
+        "PERSONA_BANK_SEED_03"
+      ]
+    },
+    "shared_context": {
+      "known_connections": [
+        "University",
+        "Computer Science Department"
+      ],
+      "shared_activities": [
+        "Project reviews",
+        "Course lectures"
+      ],
+      "common_interests": [
+        "Machine Learning",
+        "Academic Research"
+      ],
+      "significant_shared_events": [
+        {
+          "event_id": "EP_021",
+          "event_type": "academic_milestone",
+          "description": "Approved semester project architecture proposal",
+          "impact_on_relationship": "positive",
+          "timestamp": "2026-11-02T14:00:00+05:30"
+        },
+        {
+          "event_id": "EP_072",
+          "event_type": "deadline_update",
+          "description": "Sent revised project report submission deadline",
+          "impact_on_relationship": "neutral",
+          "timestamp": "2026-11-18T11:00:00+05:30"
+        }
+      ]
+    },
+    "score_history": [
+      {
+        "metric": "importance",
+        "old_value": 0.8,
+        "new_value": 0.88,
+        "reason": "Project advisor with direct impact on semester evaluation",
+        "evidence_ids": [
+          "EP_021"
+        ],
+        "timestamp": "2026-11-18T11:00:00+05:30"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.35,
+        "new_value": 0.53,
+        "reason": "Recalculated from 16 episodes (F=0.22, R=0.62, E=0.81, B=0.65)",
+        "evidence_ids": [
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ],
+        "timestamp": "2026-11-27T17:19:31.719464+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.53,
+        "new_value": 0.59,
+        "reason": "Recalculated from 16 episodes (F=0.22, R=0.62, E=0.81, B=1.0)",
+        "evidence_ids": [
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.75,
+        "new_value": 0.83,
+        "reason": "Recalculated from 16 episodes (P_fb=0.78, N_clean=0.81, B=1.0)",
+        "evidence_ids": [
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.88,
+        "new_value": 0.78,
+        "reason": "Recalculated from 16 episodes (W_role=0.85, A_priority=0.81, R=0.62)",
+        "evidence_ids": [
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.59,
+        "new_value": 0.5857,
+        "reason": "Recalculated from 16 episodes using PDF formula (F=0.22, R=0.62, E=0.81, B=1.00).",
+        "evidence_ids": [
+          "EP_010",
+          "EP_011",
+          "EP_012",
+          "EP_020",
+          "EP_022",
+          "EP_025",
+          "EP_052",
+          "EP_063",
+          "EP_074",
+          "EP_076",
+          "EP_082",
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ],
+        "timestamp": "2026-11-30T05:54:27.697647+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.83,
+        "new_value": 0.8331,
+        "reason": "Recalculated from 16 episodes using PDF formula (F=0.22, R=0.62, E=0.81, B=1.00).",
+        "evidence_ids": [
+          "EP_010",
+          "EP_011",
+          "EP_012",
+          "EP_020",
+          "EP_022",
+          "EP_025",
+          "EP_052",
+          "EP_063",
+          "EP_074",
+          "EP_076",
+          "EP_082",
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ],
+        "timestamp": "2026-11-30T05:54:27.697647+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.78,
+        "new_value": 0.7806,
+        "reason": "Recalculated from 16 episodes using PDF formula (F=0.22, R=0.62, E=0.81, B=1.00).",
+        "evidence_ids": [
+          "EP_010",
+          "EP_011",
+          "EP_012",
+          "EP_020",
+          "EP_022",
+          "EP_025",
+          "EP_052",
+          "EP_063",
+          "EP_074",
+          "EP_076",
+          "EP_082",
+          "EP_087",
+          "EP_088",
+          "EP_090",
+          "EP_094",
+          "EP_097"
+        ],
+        "timestamp": "2026-11-30T05:54:27.697647+00:00"
+      }
+    ],
+    "metadata": {
+      "created_at": "2026-09-01T10:00:00+05:30",
+      "updated_at": "2026-11-30T05:54:27.697647+00:00",
+      "last_verified_at": "2026-11-15T10:00:00+05:30",
+      "schema_version": "2.0"
+    }
+  },
+  {
+    "_id": "REL_USER001_PERSON004",
+    "user_id": "USER_001",
+    "person_id": "PERSON_004",
+    "identity": {
+      "name": "Ananya",
+      "aliases": [
+        "Ananya Verma"
+      ],
+      "role": "friend",
+      "contact_identifiers": [
+        {
+          "platform": "phone",
+          "value": "+91-9876504321"
+        },
+        {
+          "platform": "whatsapp",
+          "value": "+91-9876504321"
+        },
+        {
+          "platform": "email",
+          "value": "ananya.v@example.com"
+        }
+      ]
+    },
+    "scores": {
+      "closeness": {
+        "value": 0.6836,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.697994+00:00",
+        "evidence_ids": [
+          "EP_003",
+          "EP_006",
+          "EP_013",
+          "EP_016",
+          "EP_019",
+          "EP_033",
+          "EP_035",
+          "EP_040",
+          "EP_053",
+          "EP_059",
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ]
+      },
+      "trust": {
+        "value": 0.808,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.697994+00:00",
+        "evidence_ids": [
+          "EP_003",
+          "EP_006",
+          "EP_013",
+          "EP_016",
+          "EP_019",
+          "EP_033",
+          "EP_035",
+          "EP_040",
+          "EP_053",
+          "EP_059",
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ]
+      },
+      "importance": {
+        "value": 0.7612,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.697994+00:00",
+        "evidence_ids": [
+          "EP_003",
+          "EP_006",
+          "EP_013",
+          "EP_016",
+          "EP_019",
+          "EP_033",
+          "EP_035",
+          "EP_040",
+          "EP_053",
+          "EP_059",
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ]
+      }
+    },
+    "tie_state": {
+      "current_status": "active_positive",
+      "recent_tension": false,
+      "relationship_trend": "growing",
+      "support_balance": "mutual",
+      "interaction_reciprocity": 0.96,
+      "last_interaction_at": "2026-11-19T17:40:00+05:30",
+      "source": "inferred",
+      "confidence": 0.95,
+      "evidence_ids": [
+        "EP_003",
+        "EP_006",
+        "EP_013",
+        "EP_016",
+        "EP_019",
+        "EP_033",
+        "EP_035",
+        "EP_040",
+        "EP_053",
+        "EP_059",
+        "EP_061",
+        "EP_066",
+        "EP_081",
+        "EP_083",
+        "EP_100"
+      ]
+    },
+    "interaction_stats": {
+      "total_interactions": 64,
+      "calls_count": 8,
+      "messages_count": 50,
+      "meetings_count": 6,
+      "average_interactions_per_week": 5.0,
+      "average_response_time_minutes": 25,
+      "user_initiation_ratio": 0.48,
+      "other_person_initiation_ratio": 0.52,
+      "calculation_period_days": 90,
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "communication_preferences": {
+      "preferred_channels": [
+        "whatsapp"
+      ],
+      "preferred_contact_times": [
+        "afternoon",
+        "evening"
+      ],
+      "source": "inferred",
+      "confidence": 0.85,
+      "evidence_ids": [
+        "EP_034"
+      ]
+    },
+    "behavioral_patterns": {
+      "user_behavior": [
+        {
+          "pattern": "defers_casual_messages_during_deep_study_blocks",
+          "frequency": "frequent",
+          "confidence": 0.85,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_034"
+          ]
+        },
+        {
+          "pattern": "shares_notes_and_project_resources_promptly",
+          "frequency": "frequent",
+          "confidence": 0.82,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_066"
+          ]
+        }
+      ],
+      "other_person_behavior": [
+        {
+          "pattern": "prefers_texting_over_calling",
+          "frequency": "frequent",
+          "confidence": 0.9,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_034"
+          ]
+        }
+      ],
+      "observed_since": "2026-09-01",
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "relationship_boundaries": {
+      "known_boundaries": [
+        "Keep group study discussions focused on coursework"
+      ],
+      "sensitive_topics": [],
+      "interaction_restrictions": [
+        "Ask user before sharing personal calendar details"
+      ],
+      "source": "inferred",
+      "confidence": 0.8,
+      "evidence_ids": [
+        "EP_066"
+      ]
+    },
+    "shared_context": {
+      "known_connections": [
+        "College",
+        "Study Group"
+      ],
+      "shared_activities": [
+        "Group study",
+        "Campus events"
+      ],
+      "common_interests": [
+        "AI/ML",
+        "Music",
+        "Design"
+      ],
+      "significant_shared_events": [
+        {
+          "event_id": "EP_034",
+          "event_type": "shared_activity",
+          "description": "Collaborated on exam prep notes",
+          "impact_on_relationship": "positive",
+          "timestamp": "2026-11-07T16:00:00+05:30"
+        }
+      ]
+    },
+    "score_history": [
+      {
+        "metric": "closeness",
+        "old_value": 0.65,
+        "new_value": 0.72,
+        "reason": "Consistent study collaboration and friendly check-ins",
+        "evidence_ids": [
+          "EP_034"
+        ],
+        "timestamp": "2026-11-17T19:00:00+05:30"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.72,
+        "new_value": 0.66,
+        "reason": "Recalculated from 15 episodes (F=0.5, R=0.79, E=0.67, B=0.8)",
+        "evidence_ids": [
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ],
+        "timestamp": "2026-11-27T17:19:31.719464+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.66,
+        "new_value": 0.68,
+        "reason": "Recalculated from 15 episodes (F=0.5, R=0.79, E=0.67, B=0.96)",
+        "evidence_ids": [
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.78,
+        "new_value": 0.81,
+        "reason": "Recalculated from 15 episodes (P_fb=0.75, N_clean=0.8, B=0.96)",
+        "evidence_ids": [
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.7,
+        "new_value": 0.76,
+        "reason": "Recalculated from 15 episodes (W_role=0.65, A_priority=0.87, R=0.79)",
+        "evidence_ids": [
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.68,
+        "new_value": 0.6836,
+        "reason": "Recalculated from 15 episodes using PDF formula (F=0.50, R=0.79, E=0.67, B=0.96).",
+        "evidence_ids": [
+          "EP_003",
+          "EP_006",
+          "EP_013",
+          "EP_016",
+          "EP_019",
+          "EP_033",
+          "EP_035",
+          "EP_040",
+          "EP_053",
+          "EP_059",
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ],
+        "timestamp": "2026-11-30T05:54:27.697994+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.81,
+        "new_value": 0.808,
+        "reason": "Recalculated from 15 episodes using PDF formula (F=0.50, R=0.79, E=0.67, B=0.96).",
+        "evidence_ids": [
+          "EP_003",
+          "EP_006",
+          "EP_013",
+          "EP_016",
+          "EP_019",
+          "EP_033",
+          "EP_035",
+          "EP_040",
+          "EP_053",
+          "EP_059",
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ],
+        "timestamp": "2026-11-30T05:54:27.697994+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.76,
+        "new_value": 0.7612,
+        "reason": "Recalculated from 15 episodes using PDF formula (F=0.50, R=0.79, E=0.67, B=0.96).",
+        "evidence_ids": [
+          "EP_003",
+          "EP_006",
+          "EP_013",
+          "EP_016",
+          "EP_019",
+          "EP_033",
+          "EP_035",
+          "EP_040",
+          "EP_053",
+          "EP_059",
+          "EP_061",
+          "EP_066",
+          "EP_081",
+          "EP_083",
+          "EP_100"
+        ],
+        "timestamp": "2026-11-30T05:54:27.697994+00:00"
+      }
+    ],
+    "metadata": {
+      "created_at": "2026-09-01T10:00:00+05:30",
+      "updated_at": "2026-11-30T05:54:27.697994+00:00",
+      "last_verified_at": "2026-11-15T10:00:00+05:30",
+      "schema_version": "2.0"
+    }
+  },
+  {
+    "_id": "REL_USER001_PERSON005",
+    "user_id": "USER_001",
+    "person_id": "PERSON_005",
+    "identity": {
+      "name": "Vikram",
+      "aliases": [
+        "Vikram Mehta"
+      ],
+      "role": "coworker",
+      "contact_identifiers": [
+        {
+          "platform": "email",
+          "value": "vikram.mehta@company.com"
+        },
+        {
+          "platform": "phone",
+          "value": "+91-9820011223"
+        }
+      ]
+    },
+    "scores": {
+      "closeness": {
+        "value": 0.6464,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.698355+00:00",
+        "evidence_ids": [
+          "EP_008",
+          "EP_018",
+          "EP_023",
+          "EP_024",
+          "EP_027",
+          "EP_028",
+          "EP_038",
+          "EP_039",
+          "EP_048",
+          "EP_056",
+          "EP_065",
+          "EP_067",
+          "EP_068",
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ]
+      },
+      "trust": {
+        "value": 0.9006,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.698355+00:00",
+        "evidence_ids": [
+          "EP_008",
+          "EP_018",
+          "EP_023",
+          "EP_024",
+          "EP_027",
+          "EP_028",
+          "EP_038",
+          "EP_039",
+          "EP_048",
+          "EP_056",
+          "EP_065",
+          "EP_067",
+          "EP_068",
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ]
+      },
+      "importance": {
+        "value": 0.7792,
+        "source": "inferred",
+        "confidence": 0.95,
+        "updated_at": "2026-11-30T05:54:27.698355+00:00",
+        "evidence_ids": [
+          "EP_008",
+          "EP_018",
+          "EP_023",
+          "EP_024",
+          "EP_027",
+          "EP_028",
+          "EP_038",
+          "EP_039",
+          "EP_048",
+          "EP_056",
+          "EP_065",
+          "EP_067",
+          "EP_068",
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ]
+      }
+    },
+    "tie_state": {
+      "current_status": "active_professional",
+      "recent_tension": false,
+      "relationship_trend": "stable",
+      "support_balance": "mutual",
+      "interaction_reciprocity": 1.0,
+      "last_interaction_at": "2026-11-19T16:30:00+05:30",
+      "source": "inferred",
+      "confidence": 0.95,
+      "evidence_ids": [
+        "EP_008",
+        "EP_018",
+        "EP_023",
+        "EP_024",
+        "EP_027",
+        "EP_028",
+        "EP_038",
+        "EP_039",
+        "EP_048",
+        "EP_056",
+        "EP_065",
+        "EP_067",
+        "EP_068",
+        "EP_070",
+        "EP_073",
+        "EP_078",
+        "EP_092",
+        "EP_095"
+      ]
+    },
+    "interaction_stats": {
+      "total_interactions": 42,
+      "calls_count": 6,
+      "messages_count": 26,
+      "meetings_count": 10,
+      "average_interactions_per_week": 3.27,
+      "average_response_time_minutes": 30,
+      "user_initiation_ratio": 0.5,
+      "other_person_initiation_ratio": 0.5,
+      "calculation_period_days": 90,
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "communication_preferences": {
+      "preferred_channels": [
+        "email",
+        "whatsapp"
+      ],
+      "preferred_contact_times": [
+        "morning",
+        "afternoon"
+      ],
+      "source": "inferred",
+      "confidence": 0.85,
+      "evidence_ids": [
+        "EP_055"
+      ]
+    },
+    "behavioral_patterns": {
+      "user_behavior": [
+        {
+          "pattern": "silences_non_urgent_work_pings_after_hours",
+          "frequency": "frequent",
+          "confidence": 0.88,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_081"
+          ]
+        },
+        {
+          "pattern": "responds_promptly_to_sprint_blockers",
+          "frequency": "frequent",
+          "confidence": 0.85,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_055"
+          ]
+        }
+      ],
+      "other_person_behavior": [
+        {
+          "pattern": "sends_quick_status_checks_before_meetings",
+          "frequency": "frequent",
+          "confidence": 0.84,
+          "source": "inferred",
+          "evidence_ids": [
+            "EP_055"
+          ]
+        }
+      ],
+      "observed_since": "2026-09-01",
+      "updated_at": "2026-11-20T10:00:00+05:30"
+    },
+    "relationship_boundaries": {
+      "known_boundaries": [
+        "Keep communication work-focused"
+      ],
+      "sensitive_topics": [
+        "Personal health or non-work commitments"
+      ],
+      "interaction_restrictions": [
+        "Always require user approval before sending messages or emails"
+      ],
+      "source": "stated",
+      "confidence": 1.0,
+      "evidence_ids": [
+        "PERSONA_BANK_SEED_04"
+      ]
+    },
+    "shared_context": {
+      "known_connections": [
+        "Project Team"
+      ],
+      "shared_activities": [
+        "Sprint standups",
+        "Code reviews"
+      ],
+      "common_interests": [
+        "Backend Engineering",
+        "System Design"
+      ],
+      "significant_shared_events": [
+        {
+          "event_id": "EP_055",
+          "event_type": "work_collaboration",
+          "description": "Debugged API integration together before demo",
+          "impact_on_relationship": "positive",
+          "timestamp": "2026-11-12T17:00:00+05:30"
+        }
+      ]
+    },
+    "score_history": [
+      {
+        "metric": "trust",
+        "old_value": 0.65,
+        "new_value": 0.72,
+        "reason": "Reliable collaboration during sprint deadline",
+        "evidence_ids": [
+          "EP_055"
+        ],
+        "timestamp": "2026-11-16T15:00:00+05:30"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.5,
+        "new_value": 0.61,
+        "reason": "Recalculated from 18 episodes (F=0.33, R=0.75, E=0.78, B=0.75)",
+        "evidence_ids": [
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ],
+        "timestamp": "2026-11-27T17:19:31.719464+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.61,
+        "new_value": 0.65,
+        "reason": "Recalculated from 18 episodes (F=0.33, R=0.75, E=0.78, B=1.0)",
+        "evidence_ids": [
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.72,
+        "new_value": 0.9,
+        "reason": "Recalculated from 18 episodes (P_fb=0.82, N_clean=0.94, B=1.0)",
+        "evidence_ids": [
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.75,
+        "new_value": 0.78,
+        "reason": "Recalculated from 18 episodes (W_role=0.75, A_priority=0.83, R=0.75)",
+        "evidence_ids": [
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ],
+        "timestamp": "2026-11-27T17:30:41.224654+00:00"
+      },
+      {
+        "metric": "closeness",
+        "old_value": 0.65,
+        "new_value": 0.6464,
+        "reason": "Recalculated from 18 episodes using PDF formula (F=0.33, R=0.75, E=0.78, B=1.00).",
+        "evidence_ids": [
+          "EP_008",
+          "EP_018",
+          "EP_023",
+          "EP_024",
+          "EP_027",
+          "EP_028",
+          "EP_038",
+          "EP_039",
+          "EP_048",
+          "EP_056",
+          "EP_065",
+          "EP_067",
+          "EP_068",
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ],
+        "timestamp": "2026-11-30T05:54:27.698355+00:00"
+      },
+      {
+        "metric": "trust",
+        "old_value": 0.9,
+        "new_value": 0.9006,
+        "reason": "Recalculated from 18 episodes using PDF formula (F=0.33, R=0.75, E=0.78, B=1.00).",
+        "evidence_ids": [
+          "EP_008",
+          "EP_018",
+          "EP_023",
+          "EP_024",
+          "EP_027",
+          "EP_028",
+          "EP_038",
+          "EP_039",
+          "EP_048",
+          "EP_056",
+          "EP_065",
+          "EP_067",
+          "EP_068",
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ],
+        "timestamp": "2026-11-30T05:54:27.698355+00:00"
+      },
+      {
+        "metric": "importance",
+        "old_value": 0.78,
+        "new_value": 0.7792,
+        "reason": "Recalculated from 18 episodes using PDF formula (F=0.33, R=0.75, E=0.78, B=1.00).",
+        "evidence_ids": [
+          "EP_008",
+          "EP_018",
+          "EP_023",
+          "EP_024",
+          "EP_027",
+          "EP_028",
+          "EP_038",
+          "EP_039",
+          "EP_048",
+          "EP_056",
+          "EP_065",
+          "EP_067",
+          "EP_068",
+          "EP_070",
+          "EP_073",
+          "EP_078",
+          "EP_092",
+          "EP_095"
+        ],
+        "timestamp": "2026-11-30T05:54:27.698355+00:00"
+      }
+    ],
+    "metadata": {
+      "created_at": "2026-09-01T10:00:00+05:30",
+      "updated_at": "2026-11-30T05:54:27.698355+00:00",
+      "last_verified_at": "2026-11-15T10:00:00+05:30",
+      "schema_version": "2.0"
+    }
+  }
+]
