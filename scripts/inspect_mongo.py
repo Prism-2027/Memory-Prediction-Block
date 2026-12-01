@@ -15,7 +15,7 @@ import os
 import sys
 from typing import Any, Dict, Iterator, List
 
-from prediction_block import schema_adapter as A
+from prediction_code import schema_adapter as A
 SYSTEM_DBS = {"admin", "local", "config"}
 ENTITY_OF_KIND = {"value": "value", "relationship": "relationship", "episode": "episode"}
 

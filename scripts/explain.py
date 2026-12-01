@@ -12,12 +12,12 @@ import sys
 
 from dotenv import load_dotenv
 
-from prediction_block import config
-from prediction_block import schema_adapter as A
-from prediction_block.engine import build_engine
-from prediction_block.memory_loader import read_json
-from prediction_block.predict import predict
-from prediction_block.retrieval import build_bundle
+from prediction_code import config
+from prediction_code import schema_adapter as A
+from prediction_code.engine import build_engine
+from prediction_code.memory_loader import read_json
+from prediction_code.predict import predict
+from prediction_code.retrieval import build_bundle
 
 
 def main():
