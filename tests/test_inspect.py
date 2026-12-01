@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 mongomock = pytest.importorskip("mongomock")
 from scripts import inspect_mongo
-from prediction_block.memory_loader import JsonMemoryStore
+from prediction_code.memory_loader import JsonMemoryStore
 
 
 def test_report_lists_collections_fields_and_adapter_check():

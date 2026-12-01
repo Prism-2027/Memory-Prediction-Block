@@ -8,11 +8,11 @@ from pydantic import ValidationError
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import action_block_schema_copy as S
-from prediction_block import config
-from prediction_block.action_block_adapter import NO_REASON, to_action_block
+from prediction_code import config
+from prediction_code.action_block_adapter import NO_REASON, to_action_block
 from fakes import FakeDrafter, FakeLabeler
-from prediction_block.memory_loader import JsonMemoryStore, read_json
-from prediction_block.predict import predict
+from prediction_code.memory_loader import JsonMemoryStore, read_json
+from prediction_code.predict import predict
 
 
 def run(snap="snapshot_busy", persona="persona_A"):

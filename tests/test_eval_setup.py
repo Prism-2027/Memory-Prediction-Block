@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from prediction_block import labeler
-from prediction_block import snapshot_utils as su
+from prediction_code import labeler
+from prediction_code import snapshot_utils as su
 def test_scenarios_point_at_existing_snapshots_and_valid_actions():
     sc = json.loads((ROOT / "eval/scenarios.json").read_text(encoding="utf-8"))["scenarios"]
     assert len(sc) >= 6

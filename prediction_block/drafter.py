@@ -9,11 +9,11 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from prediction_block import config
-from prediction_block import schema_adapter as A
-from prediction_block import snapshot_utils as su
-from prediction_block.llm_client import OpenRouterClient
-from prediction_block.retrieval import MemoryBundle
+from prediction_code import config
+from prediction_code import schema_adapter as A
+from prediction_code import snapshot_utils as su
+from prediction_code.llm_client import OpenRouterClient
+from prediction_code.retrieval import MemoryBundle
 
 
 @dataclass

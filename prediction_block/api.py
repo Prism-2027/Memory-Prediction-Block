@@ -13,11 +13,11 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from prediction_block.action_block_adapter import to_action_block
-from prediction_block.engine import build_engine
-from prediction_block.predict import predict
-from prediction_block.prediction_log import MongoPredictionLog, make_record
-from prediction_block.schemas import PredictionOutput
+from prediction_code.action_block_adapter import to_action_block
+from prediction_code.engine import build_engine
+from prediction_code.predict import predict
+from prediction_code.prediction_log import MongoPredictionLog, make_record
+from prediction_code.schemas import PredictionOutput
 
 load_dotenv()
 app = FastAPI(title="Prediction Block")

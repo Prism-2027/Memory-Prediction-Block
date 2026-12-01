@@ -1,8 +1,8 @@
 """RAG episode retrieval: embedder is optional and must not break the default path."""
 import json
 
-from prediction_block.embedder import HashEmbedder
-from prediction_block.memory_loader import JsonMemoryStore
+from prediction_code.embedder import HashEmbedder
+from prediction_code.memory_loader import JsonMemoryStore
 
 
 def _ep(i, activity, trigger, action="silence_call"):

@@ -25,11 +25,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import ValidationError
 
-from prediction_block.action_block_adapter import to_action_block
-from prediction_block.engine import build_engine
-from prediction_block.memory_loader import read_json
-from prediction_block.predict import predict
-from prediction_block.prediction_log import JsonlPredictionLog, make_record
+from prediction_code.action_block_adapter import to_action_block
+from prediction_code.engine import build_engine
+from prediction_code.memory_loader import read_json
+from prediction_code.predict import predict
+from prediction_code.prediction_log import JsonlPredictionLog, make_record
 
 
 def validate_with(module_name, snapshot, payload) -> bool:
@@ -94,7 +94,7 @@ def main():
         JsonlPredictionLog(str(d / "predictions.jsonl")).append(
             make_record(out, snapshot, payload, a.store, a.embedder, model))
     if a.mongo_log:
-        from prediction_block.prediction_log import MongoPredictionLog
+        from prediction_code.prediction_log import MongoPredictionLog
         try:
             MongoPredictionLog().append(make_record(out, snapshot, payload, a.store, a.embedder,
                 getattr(getattr(labeler, "client", None), "model", None) or os.environ.get("PREDICTOR_MODEL")))
