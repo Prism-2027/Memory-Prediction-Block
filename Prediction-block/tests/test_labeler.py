@@ -8,13 +8,13 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from prediction_block import config
-from prediction_block import labeler
-from prediction_block import llm_client
-from prediction_block import retrieval
-from prediction_block import snapshot_utils as su
-from prediction_block.memory_loader import JsonMemoryStore, read_json
-from prediction_block.predict import predict
+from prediction_code import config
+from prediction_code import labeler
+from prediction_code import llm_client
+from prediction_code import retrieval
+from prediction_code import snapshot_utils as su
+from prediction_code.memory_loader import JsonMemoryStore, read_json
+from prediction_code.predict import predict
 
 
 class FakeResponse:

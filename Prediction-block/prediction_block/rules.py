@@ -4,8 +4,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List
 
-from prediction_block import config
-from prediction_block import schema_adapter as A
+from prediction_code import config
+from prediction_code import schema_adapter as A
 @dataclass
 class RuleResult:
     banned: Dict[str, str] = field(default_factory=dict)         # action_type -> rule_id

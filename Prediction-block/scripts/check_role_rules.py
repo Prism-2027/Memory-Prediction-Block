@@ -13,8 +13,8 @@ import sys
 
 from dotenv import load_dotenv
 
-from prediction_block import rules
-from prediction_block import schema_adapter as A
+from prediction_code import rules
+from prediction_code import schema_adapter as A
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -27,10 +27,10 @@ def main():
     try:
         rule_list = rules.load_role_rules(a.rules)
         if a.store == "mongo":
-            from prediction_block.memory_loader import MongoMemoryStore
+            from prediction_code.memory_loader import MongoMemoryStore
             store = MongoMemoryStore()
         elif a.memory:
-            from prediction_block.memory_loader import JsonMemoryStore
+            from prediction_code.memory_loader import JsonMemoryStore
             store = JsonMemoryStore(a.memory)
         else:
             sys.exit("error: give --memory <folder> or --store mongo")

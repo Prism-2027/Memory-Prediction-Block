@@ -6,13 +6,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from prediction_block import config
-from prediction_block import drafter
-from prediction_block import labeler
-from prediction_block import llm_client
-from prediction_block import retrieval
-from prediction_block.memory_loader import JsonMemoryStore, read_json
-from prediction_block.predict import predict
+from prediction_code import config
+from prediction_code import drafter
+from prediction_code import labeler
+from prediction_code import llm_client
+from prediction_code import retrieval
+from prediction_code.memory_loader import JsonMemoryStore, read_json
+from prediction_code.predict import predict
 
 
 def snap(name="snapshot_busy"):
@@ -166,7 +166,7 @@ def test_rag_query_text_has_no_literal_none():
 
 
 def test_build_engine(monkeypatch):
-    from prediction_block import engine
+    from prediction_code import engine
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     try:
         engine.build_engine(str(ROOT / "data/persona_A"), "none")

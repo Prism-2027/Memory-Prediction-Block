@@ -4,14 +4,14 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from prediction_block import config
-from prediction_block import retrieval
-from prediction_block import rules
-from prediction_block import schema_adapter as A
-from prediction_block import scoring
-from prediction_block import snapshot_utils as su
-from prediction_block import validator
-from prediction_block.schemas import (BlockedAction, PredictionOutput, Recommendation, Refusal, TopAction)
+from prediction_code import config
+from prediction_code import retrieval
+from prediction_code import rules
+from prediction_code import schema_adapter as A
+from prediction_code import scoring
+from prediction_code import snapshot_utils as su
+from prediction_code import validator
+from prediction_code.schemas import (BlockedAction, PredictionOutput, Recommendation, Refusal, TopAction)
 
 
 def _now_iso() -> str:

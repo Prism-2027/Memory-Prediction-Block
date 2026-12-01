@@ -6,12 +6,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from prediction_block import config
+from prediction_code import config
 import pytest
-from prediction_block import rules
+from prediction_code import rules
 from fakes import FakeDrafter, FakeLabeler
-from prediction_block.memory_loader import JsonMemoryStore, read_json
-from prediction_block.predict import predict
+from prediction_code.memory_loader import JsonMemoryStore, read_json
+from prediction_code.predict import predict
 
 ACTIONS = ["send_message", "silence_call", "send_watch_notification", "answer_call"]
 MANAGER = {"identity": {"role": "manager"}, "scores": {"closeness": {"value": 0.5}, "trust": {"value": 0.6}, "importance": {"value": 0.7}}}
