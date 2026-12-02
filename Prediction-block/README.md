@@ -1,4 +1,4 @@
-# Prediction Block (RAG + LLM)
+﻿# Prediction Block (RAG + LLM)
 
 Samsung PRISM, Challenge 2. Given a Situation Snapshot and the Persona Memory, predict what the
 user will do: a ranked list of actions with probabilities, confidence, evidence citations, an
@@ -60,7 +60,7 @@ python scripts/inspect_mongo.py                     # read-only look at the memo
 python scripts/check_role_rules.py --store mongo    # do role_rules.json and the roles in memory match?
 python -m pytest -q                         # tests use stand-ins from tests/fakes.py, no API key needed
 python eval/run_eval.py                     # mini evaluation with the real LLM
-uvicorn prediction_block.api:app --port 8010                 # server for the action block (see API below)
+uvicorn prediction_code.api:app --port 8010                 # server for the action block (see API below)
 python scripts/try_api.py                           # with the server running: one /predict and one /outcome call
 ```
 

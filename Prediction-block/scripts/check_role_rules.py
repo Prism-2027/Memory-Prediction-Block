@@ -1,4 +1,4 @@
-"""Read-only: do the roles in role_rules.json match the roles that really exist in the Relationship memory?
+﻿"""Read-only: do the roles in role_rules.json match the roles that really exist in the Relationship memory?
   python scripts/check_role_rules.py --memory data/persona_A
   python scripts/check_role_rules.py --store mongo            (MONGODB_URI from .env)
 Prints every relationship (id, name, role, scores) with the rules that hit it, then warns about rule roles that no
@@ -6,7 +6,7 @@ relationship has (usually a spelling difference) and about roles that have no ru
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_code package
 
 import argparse
 import sys

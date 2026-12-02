@@ -1,4 +1,4 @@
-"""Run one prediction with the real LLM (labels + English message) and RAG episode retrieval.
+﻿"""Run one prediction with the real LLM (labels + English message) and RAG episode retrieval.
 
   python scripts/run_demo.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
   python scripts/run_demo.py ... --embedder none     (skip the embedding model)
@@ -9,7 +9,7 @@ Needs .env with OPENROUTER_API_KEY (and PREDICTOR_MODEL).
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_code package
 
 import argparse
 import sys

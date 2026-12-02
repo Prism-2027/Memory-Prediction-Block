@@ -1,4 +1,4 @@
-"""Lets pytest import prediction_block / scripts from the project root."""
+﻿"""Lets pytest import prediction_code / scripts from the project root."""
 import sys
 from pathlib import Path
 

@@ -1,5 +1,5 @@
-"""HTTP wrapper so the action block can call the predictor.
-  uvicorn prediction_block.api:app --port 8010
+﻿"""HTTP wrapper so the action block can call the predictor.
+  uvicorn prediction_code.api:app --port 8010
 POST /predict  body: {"snapshot": {...Situation Snapshot...}}  ->  PredictionOutput JSON
 POST /outcome  body: {"prediction_id": ..., "selected_action_type": ..., "user_feedback_score": 1-5}  ->  {"ok": true}
 Env: STORE=json|mongo (default json), MEMORY_DIR (json only, default data/persona_A), EMBEDDER=local|none (default local),
