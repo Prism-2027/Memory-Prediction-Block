@@ -1,4 +1,4 @@
-"""Run one prediction (real LLM + RAG), write what the action block receives, and log it.
+﻿"""Run one prediction (real LLM + RAG), write what the action block receives, and log it.
 
   python scripts/export_action.py --snapshot data/snapshots/snapshot_busy.json --store mongo
   python scripts/export_action.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
@@ -13,7 +13,7 @@ Writes (UTF-8) into --out-dir (default: output):
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_code package
 
 import argparse
 import importlib

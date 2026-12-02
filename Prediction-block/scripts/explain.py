@@ -1,11 +1,11 @@
-"""Explain WHY a prediction came out the way it did (same arguments as run_demo.py).
+﻿"""Explain WHY a prediction came out the way it did (same arguments as run_demo.py).
   python scripts/explain.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
 Shows, per action: every piece of evidence that pushed it up or down, the episodic part,
 the retrieved episodes with similarity, the message draft, and any problems with the LLM's answers."""
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_code package
 
 import argparse
 import sys

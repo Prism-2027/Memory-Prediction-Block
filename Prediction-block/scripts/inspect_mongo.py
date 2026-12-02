@@ -1,4 +1,4 @@
-"""READ-ONLY look at the Persona Memory MongoDB. Nothing is written, changed or deleted.
+﻿"""READ-ONLY look at the Persona Memory MongoDB. Nothing is written, changed or deleted.
 It prints databases, collections, document counts and the FIELD NAMES of one sample document
 per collection (no values), and checks them against schema_adapter.PATHS.
 
@@ -9,7 +9,7 @@ Paste the printed report (it contains no password and no data values) to get the
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_code package
 
 import os
 import sys

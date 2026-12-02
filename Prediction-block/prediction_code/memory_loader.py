@@ -1,4 +1,4 @@
-"""Read access to Persona Memory.
+﻿"""Read access to Persona Memory.
 
 The predictor only talks to the `MemoryStore` interface (3 methods), so you can start with
 plain JSON files and switch to MongoDB + ChromaDB later without touching the rest.
@@ -10,8 +10,8 @@ from datetime import timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol, Tuple
 
-from prediction_block import config
-from prediction_block import schema_adapter as A
+from prediction_code import config
+from prediction_code import schema_adapter as A
 class MemoryStore(Protocol):
     def get_relationship(self, user_id: str, person_id: str) -> Optional[Dict[str, Any]]: ...
     def get_values(self, user_id: str) -> List[Dict[str, Any]]: ...
@@ -79,7 +79,7 @@ class JsonMemoryStore:
         return " | ".join(str(x) for x in parts if x)
 
     def _semantic(self, eps, query_text):
-        from prediction_block.embedder import cosine
+        from prediction_code.embedder import cosine
         need = [e for e in eps if A.doc_id(e) not in self._vecs]
         if need:
             for e, v in zip(need, self.embedder.embed([self.episode_text(e) for e in need])):

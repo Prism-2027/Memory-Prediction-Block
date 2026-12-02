@@ -1,11 +1,11 @@
-"""Re-creates data/persona_B (the SYNTHETIC test persona) from data/persona_A.
+﻿"""Re-creates data/persona_B (the SYNTHETIC test persona) from data/persona_A.
 Run once from the project folder:   python scripts/make_persona_b.py
 persona_B is invented test data (a colleague who calls often; the user protects focus time and
 silences calls). It is only used by the tests and the persona comparison in eval/."""
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_block package
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # run from anywhere: finds the prediction_code package
 
 import copy
 import json
