@@ -1,0 +1,262 @@
+{
+  "schema_version": "1.0",
+  "situation_id": "SIT-hourly-91a2b3c4",
+  "user_id": "USER_001",
+  "timestamps": {
+    "situation_detected_at": "2026-11-28T11:00:00Z",
+    "first_event_at": "2026-11-28T10:00:00Z",
+    "last_event_at": "2026-11-28T10:59:00Z",
+    "snapshot_generated_at": "2026-11-28T11:00:02.140000Z"
+  },
+  "trigger": {
+    "primary_event_type": "periodic",
+    "primary_source": "orchestrator.scheduler",
+    "trigger_event_id": "TRG-hourly-001",
+    "rule_id": "hourly-summary",
+    "trigger_description": "1-hour periodic situation summary covering 10:00Z–11:00Z."
+  },
+  "entities": {
+    "people": [
+      {
+        "person_id": "PERSON_001",
+        "name": "Rahul",
+        "role_in_situation": "caller_and_sender",
+        "contact_identifier": "+91-9876543210"
+      }
+    ],
+    "organizations": [],
+    "locations": [
+      {
+        "label": "Office",
+        "room": "Room 4B",
+        "address": "MG Road, Bengaluru"
+      }
+    ],
+    "devices": ["android_phone", "wear_os"]
+  },
+  "communication": {
+    "phone_calls": [
+      {
+        "available": true,
+        "call_id": null,
+        "caller_id": "PERSON_001",
+        "phone_number": "+91-9876543210",
+        "direction": "incoming",
+        "call_status": "missed",
+        "call_start_time": "2026-11-28T10:30:00Z",
+        "call_end_time": null,
+        "call_duration_seconds": 0,
+        "missed_call": true,
+        "call_frequency": null,
+        "previous_interaction_count": null,
+        "last_interaction": null
+      }
+    ],
+    "whatsapp_messages": [
+      {
+        "available": true,
+        "message_id": null,
+        "conversation_id": null,
+        "sender_id": "PERSON_001",
+        "receiver_id": null,
+        "direction": "incoming",
+        "message_type": "text",
+        "message_text": "Hey, can we sync for 2 mins?",
+        "message_timestamp": "2026-11-28T10:32:00Z",
+        "is_group_message": false,
+        "group_name": null,
+        "reply_received": null,
+        "reply_time": null,
+        "attachment_type": null,
+        "attachment_description": null,
+        "unread_message_count": null,
+        "message_frequency": null,
+        "conversation_context": null
+      }
+    ],
+    "sms_messages": [],
+    "emails": [],
+    "other_messaging_apps": []
+  },
+  "digital_activity": {
+    "state_timestamp": "2026-11-28T10:59:00Z",
+    "screen_state": "STATE_OFF",
+    "phone_locked": true,
+    "foreground_app": null,
+    "app_category": null,
+    "current_device_usage": null,
+    "recent_app_activity": [],
+    "notification_count": 1,
+    "notification_events": [
+      {
+        "available": true,
+        "notification_id": null,
+        "app_name": "WhatsApp",
+        "sender_id": "PERSON_001",
+        "title": "Rahul",
+        "body_summary": "Hey, can we sync for 2 mins?",
+        "category": "message",
+        "priority": null,
+        "timestamp": "2026-11-28T10:32:00Z",
+        "is_read": false,
+        "is_dismissed": false
+      }
+    ],
+    "dnd_enabled": true,
+    "silent_mode": false,
+    "battery_level": null,
+    "charging_status": null
+  },
+  "calendar_and_schedule": {
+    "available": true,
+    "current_event": {
+      "event_id": "101",
+      "title": "Architecture Review Sync",
+      "description": "Block 1 & 2 integration review",
+      "start_time": null,
+      "end_time": null,
+      "location": "Room 4B",
+      "attendees": ["lead@example.com", "user@example.com"],
+      "event_type": "STATUS_CONFIRMED",
+      "is_ongoing": true
+    },
+    "recent_events": [],
+    "upcoming_events": [],
+    "next_event_time": null,
+    "free_time_available": false,
+    "schedule_conflict": false,
+    "reminders": [10]
+  },
+  "wearable_and_health_signals": [
+    {
+      "available": true,
+      "window_start_time": "2026-11-28T10:28:00Z",
+      "sensor_timestamp": "2026-11-28T10:29:30Z",
+      "heart_rate_bpm": 83,
+      "resting_heart_rate_bpm": null,
+      "heart_rate_trend": "RISING",
+      "heart_rate_variability_ms": null,
+      "blood_oxygen_percentage": null,
+      "skin_temperature_celsius": null,
+      "steps": null,
+      "steps_last_5_minutes": null,
+      "calories_burned": null,
+      "sleep_duration_hours": null,
+      "sleep_quality": null,
+      "stress_indicator": null,
+      "activity_recognition": null,
+      "workout_type": null,
+      "workout_duration_minutes": null,
+      "motion_level": null,
+      "posture": null,
+      "sensor_quality": "ACCURACY_HIGH"
+    },
+    {
+      "available": true,
+      "window_start_time": "2026-11-28T10:55:00Z",
+      "sensor_timestamp": "2026-11-28T10:58:00Z",
+      "heart_rate_bpm": 72,
+      "resting_heart_rate_bpm": null,
+      "heart_rate_trend": "FALLING",
+      "heart_rate_variability_ms": null,
+      "blood_oxygen_percentage": null,
+      "skin_temperature_celsius": null,
+      "steps": null,
+      "steps_last_5_minutes": null,
+      "calories_burned": null,
+      "sleep_duration_hours": null,
+      "sleep_quality": null,
+      "stress_indicator": null,
+      "activity_recognition": null,
+      "workout_type": null,
+      "workout_duration_minutes": null,
+      "motion_level": null,
+      "posture": null,
+      "sensor_quality": "ACCURACY_HIGH"
+    }
+  ],
+  "location_and_mobility": [
+    {
+      "available": true,
+      "timestamp": "2026-11-28T10:59:00Z",
+      "location": "Office (MG Road, Bengaluru)",
+      "location_type": "Office",
+      "location_accuracy_meters": 12.5,
+      "movement_state": "stationary",
+      "speed_meters_per_second": 0.0,
+      "travel_mode": null,
+      "destination": null,
+      "estimated_arrival_time": null,
+      "time_at_current_location_minutes": null,
+      "location_history_summary": null
+    }
+  ],
+  "environment_and_iot": [],
+  "user_interaction": {
+    "available": false,
+    "last_user_action": null,
+    "last_user_action_timestamp": null,
+    "recent_interactions": [],
+    "user_response_to_previous_notification": null,
+    "notification_dismissed": null,
+    "interaction_frequency": null
+  },
+  "temporal_context": {
+    "time_of_day": "morning",
+    "day_of_week": "Saturday",
+    "is_weekend": true,
+    "is_holiday": null,
+    "local_timezone": "Asia/Kolkata",
+    "duration_of_current_situation_seconds": 3600
+  },
+  "persona_context": {
+    "memory_enriched": true,
+    "memory_references": [
+      "rel:PERSON_001",
+      "persona:periodic_summary:hourly_workday_digest"
+    ],
+    "retrieved_facts": [
+      "Rahul is user's tech lead on Block 1 integration.",
+      "User prefers reviewing missed colleague messages right after meetings end."
+    ],
+    "context_source": "mongodb:relationships+persona_memory"
+  },
+  "perception": {
+    "situation_type": "periodic_summary",
+    "secondary_situation_types": ["schedule", "communication", "health_and_focus"],
+    "situation_subtype": "hourly_workday_digest",
+    "detected_user_activity": "attending_meeting",
+    "detected_user_state": "settled_after_mid_hour_hr_spike",
+    "urgency": "low",
+    "importance": "medium",
+    "confidence": 0.88,
+    "uncertainties": [
+      "Calendar event end_time is missing, so whether Architecture Review Sync has ended by 11:00Z is unknown."
+    ],
+    "missing_information": [
+      "calendar_instances.start_time and end_time",
+      "digital_activity.app_usage_events"
+    ],
+    "reason_for_snapshot": "Scheduled 1-hour periodic digest.",
+    "periodic_summary": "User remained stationary at Office during Architecture Review Sync (Room 4B), missed a call and WhatsApp message from Rahul around 10:30Z–10:32Z while heart rate briefly rose to 83 bpm, then settled to 72 bpm by 10:58Z."
+  },
+  "evidence": {
+    "event_ids": [
+      "obs-cal-001",
+      "obs-call-002",
+      "obs-wa-003",
+      "obs-hr-004",
+      "obs-hr-005",
+      "obs-loc-006"
+    ],
+    "sources_used": ["android_phone", "wear_os"],
+    "observation_count": 6,
+    "data_quality": "All 6 observations grounded in 1-hour TCM window; calendar end_time absent."
+  },
+  "privacy_and_permissions": {
+    "consent_verified": true,
+    "permitted_sources": ["android_phone", "wear_os"],
+    "restricted_fields_present": false
+  },
+  "other_signals": []
+}
