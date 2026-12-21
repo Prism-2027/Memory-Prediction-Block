@@ -1,4 +1,4 @@
-"""Writes the ENGLISH message for a send_message recommendation (a second, separate LLM call).
+"""Writes the ENGLISH message for a send_message / draft_reply recommendation (a second, separate LLM call).
 
 The LLM only gets facts that code collected from the snapshot (is the user in a meeting? when
 are they free?). Code then rejects drafts that invent times, places or situations, and falls back
@@ -51,6 +51,20 @@ SITUATION_WORDS = {
 }
 
 
+# ---- Per situation_subtype: who the draft goes to, what it is for, which facts the code may state.
+# incoming_call keeps the original behaviour (no PURPOSE line). A subtype that is not listed here is treated like a call.
+RECIPIENT_DEFAULT = {"incoming_call": "the caller", "incoming_message": "the sender",
+                     "upcoming_conflict": "the person waiting for the user"}
+PURPOSE = {
+    "incoming_message": "Reply to a message the person sent. Say you saw it and that you will reply properly later. "
+                        "You do NOT know what the message says: do not answer it, do not guess its topic, do not promise anything.",
+    "upcoming_conflict": "Tell the person that you may be a few minutes late to the meeting. "
+                         "Do not give a number of minutes and do not give a reason.",
+}
+# words that are normally forbidden (SITUATION_WORDS) but belong to this subtype
+ALLOWED_WORDS = {"upcoming_conflict": {"meeting"}}
+
+
 def free_time(snapshot: Dict[str, Any]) -> Optional[str]:
     """When the current calendar event ends, e.g. '11:00 AM'. Only if it is ongoing and still in the future."""
     end = su.parse_time(A.get("snapshot", snapshot, "event_end"))
@@ -59,22 +73,37 @@ def free_time(snapshot: Dict[str, Any]) -> Optional[str]:
     return end.strftime("%I:%M %p").lstrip("0")
 
 
+def _subtype(snapshot: Dict[str, Any]) -> Optional[str]:
+    return A.get("snapshot", snapshot, "situation_subtype")
+
+
 def build_facts(snapshot: Dict[str, Any], flags: Set[str]) -> Tuple[List[str], Optional[str], Optional[str]]:
-    """(facts the message may state, active situation flag, callback time)."""
+    """(facts the message may state, active situation flag, callback time). Facts depend on the situation_subtype."""
+    subtype = _subtype(snapshot)
+    if subtype == "upcoming_conflict":              # the only fact: the user may be late
+        return ["The user may be a few minutes late to an upcoming meeting"], None, None
     situation = next((f for f, _ in SITUATION_FACTS if f in flags), None)
-    facts = [dict(SITUATION_FACTS)[situation]] if situation else ["The user cannot talk right now"]
+    if subtype == "incoming_message":
+        facts = [dict(SITUATION_FACTS)[situation] if situation else "The user cannot reply properly right now"]
+    else:
+        facts = [dict(SITUATION_FACTS)[situation]] if situation else ["The user cannot talk right now"]
     time = free_time(snapshot)
     if time:
         facts.append(f"The user expects to be free around {time}")
     return facts, situation, time
 
 
-def fallback_message(time: Optional[str]) -> str:
+def fallback_message(time: Optional[str], subtype: Optional[str] = None) -> str:
     when = f"around {time}" if time else "as soon as I'm free"
+    if subtype == "incoming_message":
+        return f"Got your message. I can't reply properly right now, but I'll get back to you {when}."
+    if subtype == "upcoming_conflict":
+        return "Sorry, I may be a few minutes late to the meeting. I'll join as soon as I can."
     return f"I can't talk right now, but I'll call you back {when}."
 
 
-def validate_draft(text: Any, time: Optional[str], situation: Optional[str]) -> Tuple[Optional[str], List[str]]:
+def validate_draft(text: Any, time: Optional[str], situation: Optional[str],
+                   allowed_words: Set[str] = frozenset()) -> Tuple[Optional[str], List[str]]:
     """Return (clean text, []) if the draft is acceptable, else (None, [problems])."""
     if not isinstance(text, str) or not text.strip():
         return None, ["the message is empty"]
@@ -92,7 +121,7 @@ def validate_draft(text: Any, time: Optional[str], situation: Optional[str]) -> 
     if any(ord(c) >= 0x2600 for c in t):
         problems.append("contains an emoji or symbol")
     for word in re.findall(r"[a-z]+", t.lower()):
-        if word in SITUATION_WORDS and SITUATION_WORDS[word] != situation:
+        if word in SITUATION_WORDS and SITUATION_WORDS[word] != situation and word not in allowed_words:
             problems.append(f"mentions '{word}' but the facts do not say that")
     return (None, problems) if problems else (t, [])
 
@@ -100,12 +129,15 @@ def validate_draft(text: Any, time: Optional[str], situation: Optional[str]) -> 
 def build_user_prompt(snapshot: Dict[str, Any], bundle: MemoryBundle, facts: List[str],
                       time: Optional[str], previous_problems: Optional[List[str]] = None) -> str:
     rel = bundle.relationship
-    name = (A.get("relationship", rel, "name") if rel else None) or "the caller"
+    subtype = _subtype(snapshot)
+    name = (A.get("relationship", rel, "name") if rel else None) or RECIPIENT_DEFAULT.get(subtype, "the caller")
     role = (A.get("relationship", rel, "role") if rel else None) or "contact"
     tones = [t for t in (A.get("value", v, "tone") for v in bundle.values) if t]
     guides = [g for g in (A.get("value", v, "preferred_action") for v in bundle.values) if g]
-    lines = [f"RECIPIENT: {name} ({role})",
-             f"TONE: {'; '.join(tones) or 'warm and brief'}"]
+    lines = [f"RECIPIENT: {name} ({role})"]
+    if subtype in PURPOSE:
+        lines.append(f"PURPOSE: {PURPOSE[subtype]}")
+    lines.append(f"TONE: {'; '.join(tones) or 'warm and brief'}")
     if guides:
         lines.append(f"STYLE GUIDE FROM THE USER'S VALUES: {'; '.join(guides)}")
     lines.append("FACTS (the only things you may state):\n" + "\n".join(f"- {f}" for f in facts))
@@ -120,7 +152,9 @@ class OpenRouterDrafter:
         self.client = client or OpenRouterClient()
 
     def draft(self, snapshot: Dict[str, Any], bundle: MemoryBundle) -> DraftResult:
+        subtype = _subtype(snapshot)
         facts, situation, time = build_facts(snapshot, bundle.flags)
+        allowed = ALLOWED_WORDS.get(subtype, set())
         problems: List[str] = []
         previous: Optional[List[str]] = None
         for _ in range(config.DRAFT_MAX_ATTEMPTS):
@@ -131,9 +165,9 @@ class OpenRouterDrafter:
             except Exception as exc:                  # network, HTTP error, bad JSON
                 problems.append(f"drafter failed: {exc}")
                 break
-            clean, probs = validate_draft(text, time, situation)
+            clean, probs = validate_draft(text, time, situation, allowed)
             if clean:
                 return DraftResult(clean, "llm", problems)
             problems += probs
             previous = probs
-        return DraftResult(fallback_message(time), "template_fallback", problems)
+        return DraftResult(fallback_message(time, subtype), "template_fallback", problems)

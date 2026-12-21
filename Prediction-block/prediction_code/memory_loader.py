@@ -97,8 +97,11 @@ class JsonMemoryStore:
             sem = self._semantic(mine, context["text"])
         scored = []
         for ep in mine:
+            ep_subtype, want = A.get("episode", ep, "subtype"), context.get("subtype")
+            if want and ep_subtype and ep_subtype != want:
+                continue          # an episode of another situation (a call vs an email) says nothing about this one
             sim = 0.0
-            if A.get("episode", ep, "subtype") == context.get("subtype"):
+            if ep_subtype == want:
                 sim += w["subtype"]
             if context.get("person_id") in (A.get("episode", ep, "entities", []) or []):
                 sim += w["person"]

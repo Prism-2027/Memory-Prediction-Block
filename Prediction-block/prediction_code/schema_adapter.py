@@ -24,19 +24,67 @@ PATHS: Dict[str, Dict[str, List[str]]] = {
         "situation_type": ["perception.situation_type"],
         "situation_subtype": ["perception.situation_subtype"],
         "people": ["entities.people"],
-        "caller_id": ["communication.phone_call.caller_id"],
-        "call_id": ["communication.phone_call.call_id"],
-        "call_frequency": ["communication.phone_call.call_frequency"],
+        # ---- phone call (single object `phone_call` or list `phone_calls`)
+        "caller_id": ["communication.phone_call.caller_id", "communication.phone_calls.0.caller_id"],
+        "call_id": ["communication.phone_call.call_id", "communication.phone_calls.0.call_id"],
+        "call_frequency": ["communication.phone_call.call_frequency", "communication.phone_calls.0.call_frequency"],
+        # ---- messages (WhatsApp, SMS, other apps)
+        "message_id": ["communication.whatsapp.message_id", "communication.whatsapp_messages.0.message_id",
+                       "communication.sms.message_id", "communication.sms_messages.0.message_id",
+                       "communication.other_messaging_apps.message_id", "communication.other_messaging_apps.0.message_id"],
+        "whatsapp_sender": ["communication.whatsapp.sender_id", "communication.whatsapp_messages.0.sender_id"],
+        "sms_sender": ["communication.sms.sender_id", "communication.sms_messages.0.sender_id"],
+        "other_app_platform": ["communication.other_messaging_apps.platform", "communication.other_messaging_apps.0.platform"],
+        "unread_messages": ["communication.whatsapp.unread_message_count", "communication.whatsapp_messages.0.unread_message_count"],
+        # ---- email
+        "email_id": ["communication.email.email_id", "communication.emails.0.email_id"],
+        "email_deadline": ["communication.email.extracted_deadline", "communication.emails.0.extracted_deadline"],
+        "email_requires_response": ["communication.email.requires_response", "communication.emails.0.requires_response"],
+        "email_intent": ["communication.email.extracted_intent", "communication.emails.0.extracted_intent"],
+        # ---- the other person in the situation (caller / sender / notification sender). First one found wins.
+        "counterpart_id": ["communication.phone_call.caller_id", "communication.phone_calls.0.caller_id",
+                           "communication.whatsapp.sender_id", "communication.whatsapp_messages.0.sender_id",
+                           "communication.sms.sender_id", "communication.sms_messages.0.sender_id",
+                           "communication.email.sender_id", "communication.emails.0.sender_id",
+                           "communication.other_messaging_apps.sender_id", "communication.other_messaging_apps.0.sender_id",
+                           "digital_activity.notification_event.sender_id", "digital_activity.notification_events.0.sender_id"],
+        # ---- notifications (payment alerts etc.)
+        "notification_id": ["digital_activity.notification_event.notification_id",
+                            "digital_activity.notification_events.0.notification_id"],
+        "notification_category": ["digital_activity.notification_event.category",
+                                  "digital_activity.notification_events.0.category"],
+        "notification_app": ["digital_activity.notification_event.app_name",
+                             "digital_activity.notification_events.0.app_name"],
+        # ---- calendar
         "event_title": ["calendar_and_schedule.current_event.title"],
         "event_type": ["calendar_and_schedule.current_event.event_type"],
         "event_ongoing": ["calendar_and_schedule.current_event.is_ongoing"],
         "event_end": ["calendar_and_schedule.current_event.end_time"],
-        "stress": ["wearable_and_health_signals.stress_indicator"],
-        "activity": ["wearable_and_health_signals.activity_recognition"],
-        "travel_mode": ["location_and_mobility.travel_mode"],
+        "calendar_event_id": ["calendar_and_schedule.upcoming_events.0.event_id",
+                              "calendar_and_schedule.current_event.event_id"],
+        "next_event_time": ["calendar_and_schedule.next_event_time", "calendar_and_schedule.upcoming_events.0.start_time"],
+        "schedule_conflict": ["calendar_and_schedule.schedule_conflict"],
+        # ---- wearable (single object or list of windows: the newest window first, then the first one)
+        "stress": ["wearable_and_health_signals.stress_indicator", "wearable_and_health_signals.-1.stress_indicator",
+                   "wearable_and_health_signals.0.stress_indicator"],
+        "activity": ["wearable_and_health_signals.activity_recognition", "wearable_and_health_signals.-1.activity_recognition",
+                     "wearable_and_health_signals.0.activity_recognition"],
+        "heart_rate": ["wearable_and_health_signals.heart_rate_bpm", "wearable_and_health_signals.-1.heart_rate_bpm",
+                       "wearable_and_health_signals.0.heart_rate_bpm"],
+        "heart_rate_trend": ["wearable_and_health_signals.heart_rate_trend",
+                             "wearable_and_health_signals.-1.heart_rate_trend", "wearable_and_health_signals.0.heart_rate_trend"],
+        "workout_type": ["wearable_and_health_signals.workout_type", "wearable_and_health_signals.-1.workout_type",
+                         "wearable_and_health_signals.0.workout_type"],
+        # ---- location, device, time
+        "travel_mode": ["location_and_mobility.travel_mode", "location_and_mobility.-1.travel_mode",
+                        "location_and_mobility.0.travel_mode"],
         "dnd": ["digital_activity.dnd_enabled"],
-        "location": ["location_and_mobility.location"],
+        "location": ["location_and_mobility.location", "location_and_mobility.-1.location", "location_and_mobility.0.location"],
+        "time_of_day": ["temporal_context.time_of_day"],
+        "trigger_event_id": ["trigger.trigger_event_id"],
+        # ---- the appraiser's own judgement
         "urgency": ["perception.urgency"],
+        "detected_activity": ["perception.detected_user_activity"],
         "perception_confidence": ["perception.confidence"],
         "data_quality": ["evidence.data_quality"],
     },
@@ -86,13 +134,13 @@ PATHS: Dict[str, Dict[str, List[str]]] = {
     "episode": {
         "user_id": ["user_id"],
         "timestamp": ["timestamp"],
-        "subtype": ["context_summary.situation_subtype"],
+        "subtype": ["context_summary.situation_subtype", "situation_subtype"],
         "entities": ["entities_involved"],
-        "activity": ["context_summary.user_activity"],
-        "stress": ["context_summary.stress_level"],
+        "activity": ["context_summary.user_activity", "activity"],
+        "stress": ["context_summary.stress_level", "stress_level"],
         "trigger_summary": ["context_summary.trigger_summary"],
-        "chosen_action": ["decision_and_outcome.selected_action.action_type"],
-        "feedback": ["decision_and_outcome.evaluation.user_feedback_score"],
+        "chosen_action": ["decision_and_outcome.selected_action.action_type", "chosen_action"],
+        "feedback": ["decision_and_outcome.evaluation.user_feedback_score", "user_feedback_score"],
     },
 }
 
@@ -107,10 +155,15 @@ PATTERN_LIST_FIELDS = {"user_patterns", "other_patterns"}   # shown to the LLM a
 
 
 def _dig(doc: Any, path: str) -> Any:
+    """Follows a dotted path. A path part can also be a list index ("0", "-1" = last), so one field name can read
+    both snapshot layouts: a single object (communication.phone_call.caller_id) and a list of objects
+    (communication.phone_calls.0.caller_id)."""
     cur = doc
     for key in path.split("."):
         if isinstance(cur, dict) and key in cur:
             cur = cur[key]
+        elif isinstance(cur, list) and key.lstrip("-").isdigit() and -len(cur) <= int(key) < len(cur):
+            cur = cur[int(key)]
         else:
             return None
     return cur
