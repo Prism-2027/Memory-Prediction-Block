@@ -1,9 +1,12 @@
 {
   "_id": "EP_045",
+  "schema_version": "1.0",
   "user_id": "USER_001",
   "situation_id": "SIT_001",
-  "feedback_id": "ab7db57f-b1e7-4d31-be46-b6afcb4609d3",
+  "prediction_id": "PRED_abc12345",
+  "feedback_id": "FB_0a90031eea_e474bd",
   "timestamp": "2026-11-26T18:29:55.389155+00:00",
+  "received_at": "2026-12-21T16:50:25.112844Z",
   "entities_involved": ["PERSON_001"],
 
   "context_summary": {
@@ -28,7 +31,7 @@
         "description": "Send Rahul a reassuring message",
         "preference_score": 0.95,
         "reason": "The user has previously preferred reassuring Rahul during meetings.",
-        "selected": false
+        "selected": true
       },
       {
         "rank": 2,
@@ -37,7 +40,7 @@
         "description": "Silence the incoming call",
         "preference_score": 0.82,
         "reason": "The user is likely occupied.",
-        "selected": true
+        "selected": false
       },
       {
         "rank": 3,
@@ -55,40 +58,49 @@
       "preference_score": 0.95
     },
     "selected_action": {
-      "rank": 2,
-      "action_id": "ACT_002",
-      "action_type": "silence_call",
-      "assigned_rung": 2,
-      "selection_source": "system"
+      "rank": 1,
+      "action_id": "ACT_001",
+      "action_type": "send_message",
+      "assigned_rung": 1,
+      "selection_source": "user_modified",
+      "executed_automatically": false
     },
     "execution": {
       "parameters": {
-        "call_id": "CALL_001"
+        "recipient_id": "PERSON_001",
+        "channel": "whatsapp",
+        "purpose": "Let the person know the user can't talk right now and will get back to them",
+        "message": "Hey Rahul, in a meeting right now, will call you back at 4!"
       },
       "status": "success",
-      "message": "Mock execution completed"
+      "failure_reason": null,
+      "message": "WhatsApp message sent after user modification"
+    },
+    "user_response": {
+      "type": "modified",
+      "final_draft": "Hey Rahul, in a meeting right now, will call you back at 4!"
     },
     "evaluation": {
-      "top_1_matched": false,
-      "selected_rank": 2,
+      "top_1_matched": true,
+      "selected_rank": 1,
       "user_feedback_score": 4,
-      "user_comment": null,
+      "user_comment": "Good, Rahul knew I was busy",
       "emotional_valence": "positive"
     }
   },
 
   "follow_up": {
     "required": true,
-    "suggested_action": "Return Rahul's silenced call after the meeting",
+    "suggested_action": "Call Rahul back at 4:00 PM as promised in the WhatsApp message",
     "deadline": null,
     "status": "pending",
     "completed_at": null
   },
 
   "memory_impact": {
-    "updated_collections": ["value_model"],
-    "learning_note": "System ranked send_message (#1, 0.95) above silence_call (#2, 0.82), but user selected silence_call and rated it 4/5. Recalibrate preference weights for silence_call during occupied meetings."
+    "updated_collections": ["value_model", "relationships"],
+    "learning_note": "System ranked send_message (#1, 0.95); user approved with a minor draft modification and rated it 4/5. Reinforce preference for reassuring Rahul via WhatsApp during occupied meetings."
   },
 
-  "tags": ["incoming_call", "close_friend", "meeting_conflict", "high_stress", "rank_2_selected"]
+  "tags": ["incoming_call", "close_friend", "meeting_conflict", "high_stress", "rank_1_selected", "draft_modified"]
 }
