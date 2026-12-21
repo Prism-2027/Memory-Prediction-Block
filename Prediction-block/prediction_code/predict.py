@@ -27,12 +27,14 @@ def _channel(bundle: retrieval.MemoryBundle) -> str:
 def _params(action: Dict[str, Any], snapshot: Dict[str, Any], bundle: retrieval.MemoryBundle) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     for p in action.get("params", []):
-        if p == "call_id":
-            out["call_id"] = A.get("snapshot", snapshot, "call_id")
-        elif p == "recipient_id":
+        if p == "recipient_id":
             out["recipient_id"] = bundle.person_id
         elif p == "channel":
-            out["channel"] = _channel(bundle)
+            # a reply to a message goes out on the channel the message came in on
+            reply_channel = su.message_channel(snapshot) if action["action_type"] == "draft_reply" else None
+            out["channel"] = reply_channel or _channel(bundle)
+        elif p in config.PARAM_FIELDS:                       # call_id, message_id, email_id, notification_id, ...
+            out[p] = A.get("snapshot", snapshot, config.PARAM_FIELDS[p])
     return out
 
 
@@ -109,7 +111,7 @@ def predict(snapshot: Dict[str, Any], store, labeler, drafter=None) -> Predictio
     evidence_count = len(valid) + len(bundle.episodes)
     agr = scoring.agreement_for(top, contribs, E)
     gap = P[top] - (P[ranked[1]] if len(ranked) > 1 else 0.0)
-    conf, parts = scoring.confidence(evidence_count, agr, gap, len(missing), len(config.KEY_FIELDS))
+    conf, parts = scoring.confidence(evidence_count, agr, gap, len(missing), len(su.key_fields(snapshot)))
     refused, reasons, _ = scoring.decide(P, conf, evidence_count, parts["completeness"])
 
     # --- Build output
@@ -129,9 +131,9 @@ def predict(snapshot: Dict[str, Any], store, labeler, drafter=None) -> Predictio
             parameters=_params(a, snapshot, bundle),
             reason="; ".join(bits), evidence=list(dict.fromkeys([c["id"] for c in mine] + ep_ids))))
 
-    # --- English message for send_message (second LLM call, only if it ranks high enough)
+    # --- English message for send_message / draft_reply (second LLM call, only if it ranks high enough)
     draft_problems: List[str] = []
-    msg = next((r for r in recs if r.action_type == "send_message"), None)
+    msg = next((r for r in recs if r.action_type in config.DRAFT_ACTION_TYPES), None)
     if drafter is not None and msg is not None and msg.rank <= config.DRAFT_IF_RANK_AT_MOST:
         try:
             d = drafter.draft(snapshot, bundle)

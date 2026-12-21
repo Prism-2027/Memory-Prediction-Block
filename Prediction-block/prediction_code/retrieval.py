@@ -40,9 +40,13 @@ class MatchContext:
 # To support a NEW condition in the value model: write one small function and append it to
 # CONDITION_CHECKS (and add its field to schema_adapter.PATHS["value"]).
 def check_domain(val, ctx: MatchContext) -> bool:
+    """A value applies if its domain is the situation_type or is listed for it in config.SITUATION_DOMAINS
+    (real values use topical domains such as "focus" or "academic")."""
     stype = A.get("snapshot", ctx.snapshot, "situation_type")
     dom = A.get("value", val, "domain")
-    return not (stype and dom and dom != stype)
+    if not (stype and dom) or dom == stype:
+        return True
+    return dom in config.SITUATION_DOMAINS.get(stype, ())
 
 
 def check_roles(val, ctx: MatchContext) -> bool:
@@ -73,6 +77,26 @@ def value_applies(val: Dict[str, Any], ctx: MatchContext) -> bool:
     return all(check(val, ctx) for check in CONDITION_CHECKS)
 
 
+def _trigger_phrase(subtype: Optional[str], snapshot: Dict[str, Any], who: Optional[str]) -> Optional[str]:
+    """Short phrase about what happened, written like the trigger_summary of an episode
+    (Rahul called twice ... / Important email from Vikram mentioning an updated deadline)."""
+    if subtype == "incoming_call":
+        calls = A.get("snapshot", snapshot, "call_frequency")
+        return (f"{who} called {calls} times" if calls else f"call from {who}") if who else None
+    if subtype == "incoming_message":
+        return f"unread message from {who}" if who else "unread message"
+    if subtype == "incoming_email":
+        deadline = " mentioning a deadline" if A.get("snapshot", snapshot, "email_deadline") else ""
+        return (f"email from {who}" if who else "email") + deadline
+    if subtype == "upcoming_conflict":
+        return "scheduled meeting starts soon"
+    if subtype == "payment_notification":
+        return "payment request received"
+    if subtype == "stress_spike":
+        return "elevated heart rate"
+    return None
+
+
 def episode_context(snapshot: Dict[str, Any], person_id: Optional[str], flags: Set[str],
                     person_name: Optional[str] = None) -> Dict[str, Any]:
     stress = next((lvl for f, lvl in config.STRESS_FLAG_LEVEL.items() if f in flags), None)
@@ -82,10 +106,14 @@ def episode_context(snapshot: Dict[str, Any], person_id: Optional[str], flags: S
     # ("incoming_call | meeting | high | Rahul called twice ... during a calendar block"),
     # and fields that are unknown are left out instead of printing "None".
     who = person_name or person_id
-    calls = A.get("snapshot", snapshot, "call_frequency")
     title = A.get("snapshot", snapshot, "event_title")
-    parts = [subtype, ", ".join(kw) or None, f"{stress} stress" if stress else None,
-             (f"{who} called {calls} times" if calls else f"call from {who}") if who else None,
+    # call snapshots keep the original wording; the other situations name what the user is really doing
+    # ("studying", not the matching keyword "study")
+    activity = None if subtype == "incoming_call" else A.get("snapshot", snapshot, "detected_activity")
+    what = activity if activity and activity != "unknown" else (", ".join(kw) or None)
+    parts = [subtype, what if subtype != "incoming_call" else (", ".join(kw) or None),
+             f"{stress} stress" if stress else None,
+             _trigger_phrase(subtype, snapshot, who),
              f"during {title}" if title else None]
     return {"subtype": subtype, "person_id": person_id, "stress_level": stress,
             "activity_keywords": kw, "text": " | ".join(str(x) for x in parts if x)}

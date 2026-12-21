@@ -51,20 +51,66 @@ def primary_person_id(snapshot: Dict[str, Any]) -> Optional[str]:
         pid = A.get("person", people[0], "id")
         if pid:
             return pid
-    return _g(snapshot, "caller_id")
+    return _g(snapshot, "counterpart_id")
 
 
 # ---- Triggers: names used in Value Memory `conditions.trigger`.
 # To add a trigger, add ONE entry: name -> function(snapshot) -> bool
-TRIGGER_RULES: Dict[str, Callable[[Dict[str, Any]], bool]] = {
-    "incoming_call": lambda s: _g(s, "situation_subtype") == "incoming_call",
-    "repeated_incoming_calls": lambda s: (_g(s, "situation_subtype") == "incoming_call"
-                                          and (_g(s, "call_frequency") or 0) >= config.REPEATED_CALL_MIN),
-}
-
-
 def _low(s: Dict[str, Any], name: str) -> str:
     return str(_g(s, name) or "").lower()
+
+
+def _subtype(s: Dict[str, Any]) -> str:
+    return _low(s, "situation_subtype")
+
+
+def _activity(s: Dict[str, Any]) -> str:
+    """What the user is doing: the wearable's activity, else the appraiser's detected_user_activity."""
+    return _low(s, "activity") or _low(s, "detected_activity")
+
+
+def _working_out(s: Dict[str, Any]) -> bool:
+    return any(w in _activity(s) for w in ("workout", "gym", "exercise")) or bool(_g(s, "workout_type"))
+
+
+def _is_urgent(s: Dict[str, Any]) -> bool:
+    return _low(s, "urgency") in config.URGENT_LEVELS
+
+
+def _is_late_night(s: Dict[str, Any]) -> bool:
+    if _low(s, "time_of_day") in ("night", "late_night"):
+        return True
+    t = parse_time(_g(s, "detected_at"))       # keeps the offset written in the timestamp, so .hour is the local hour
+    if t is None:
+        return False
+    start, end = config.LATE_NIGHT_HOURS
+    return t.hour >= start or t.hour < end
+
+
+NOTIFICATION_SUBTYPES = ("incoming_message", "incoming_email", "payment_notification")
+
+TRIGGER_RULES: Dict[str, Callable[[Dict[str, Any]], bool]] = {
+    # one trigger per situation_subtype (the subtype name itself)
+    "incoming_call": lambda s: _subtype(s) == "incoming_call",
+    "incoming_message": lambda s: _subtype(s) == "incoming_message",
+    "incoming_email": lambda s: _subtype(s) == "incoming_email",
+    "upcoming_conflict": lambda s: _subtype(s) == "upcoming_conflict",
+    "payment_notification": lambda s: _subtype(s) == "payment_notification",
+    "stress_spike": lambda s: _subtype(s) == "stress_spike",
+    # more specific triggers (the names real Value Memory entries use)
+    "repeated_incoming_calls": lambda s: (_subtype(s) == "incoming_call"
+                                          and (_g(s, "call_frequency") or 0) >= config.REPEATED_CALL_MIN),
+    "repeated_incoming_messages": lambda s: (_subtype(s) == "incoming_message"
+                                             and (_g(s, "unread_messages") or 0) >= config.REPEATED_MESSAGE_MIN),
+    "incoming_call_or_urgent_message": lambda s: (_subtype(s) == "incoming_call"
+                                                  or (_subtype(s) == "incoming_message" and _is_urgent(s))),
+    "non_urgent_notification_during_event": lambda s: (_subtype(s) in NOTIFICATION_SUBTYPES
+                                                       and bool(_g(s, "event_ongoing")) and not _is_urgent(s)),
+    "email_with_deadline_or_action_item": lambda s: (_subtype(s) == "incoming_email" and (
+        bool(_g(s, "email_deadline")) or bool(_g(s, "email_requires_response")) or bool(_g(s, "email_intent")))),
+    "late_night_notification": lambda s: _subtype(s) in NOTIFICATION_SUBTYPES and _is_late_night(s),
+    "message_during_workout": lambda s: _subtype(s) == "incoming_message" and _working_out(s),
+}
 
 
 # ---- State flags: used for Value Memory `exceptions` (driving, in_exam, ...) and episode matching.
@@ -75,6 +121,11 @@ FLAG_RULES: Dict[str, Callable[[Dict[str, Any]], bool]] = {
     "sleeping": lambda s: _low(s, "activity") == "sleeping",
     "in_meeting": lambda s: bool(_g(s, "event_ongoing")) and _low(s, "event_type") in ("meeting", "work", "class"),
     "high_stress": lambda s: _low(s, "stress") in ("high", "very_high"),
+    # activities that also appear in episodes (user_activity): commuting, studying, coding_session, gym_workout
+    "commuting": lambda s: "commut" in _activity(s),
+    "studying": lambda s: "study" in _activity(s),
+    "coding": lambda s: "cod" in _activity(s),
+    "working_out": _working_out,
 }
 
 
@@ -97,5 +148,21 @@ def derive_state_flags(snapshot: Dict[str, Any]) -> Set[str]:
     return _evaluate(FLAG_RULES, snapshot)
 
 
+def key_fields(snapshot: Dict[str, Any]) -> List[str]:
+    """The fields that matter for this situation_subtype (config.KEY_FIELDS_BY_SUBTYPE, else config.KEY_FIELDS)."""
+    return config.KEY_FIELDS_BY_SUBTYPE.get(_g(snapshot, "situation_subtype"), config.KEY_FIELDS)
+
+
 def missing_key_fields(snapshot: Dict[str, Any]) -> List[str]:
-    return [n for n in config.KEY_FIELDS if _g(snapshot, n) in (None, "", "unknown")]
+    return [n for n in key_fields(snapshot) if _g(snapshot, n) in (None, "", "unknown")]
+
+
+def message_channel(snapshot: Dict[str, Any]) -> Optional[str]:
+    """Channel an incoming message arrived on (whatsapp, sms or the other app's name), None if unknown.
+    A reply is proposed on the same channel."""
+    if _g(snapshot, "whatsapp_sender"):
+        return "whatsapp"
+    if _g(snapshot, "sms_sender"):
+        return "sms"
+    other = _low(snapshot, "other_app_platform")
+    return other if other in config.TEXT_CHANNELS else None
