@@ -1,6 +1,7 @@
 ﻿"""Run one prediction (real LLM + RAG), write what the action block receives, and log it.
 
   python scripts/export_action.py --snapshot data/snapshots/snapshot_busy.json --store mongo
+  python scripts/export_action.py --snapshot-id SIT_023 --store mongo   (snapshot from PersonaMemory.Situation_Snapshot)
   python scripts/export_action.py --snapshot data/snapshots/snapshot_busy.json --memory data/persona_A
   python scripts/export_action.py ... --schema-module action_schema   (validate against the action block's schema file)
 
@@ -28,6 +29,7 @@ from pydantic import ValidationError
 from prediction_code.action_block_adapter import to_action_block
 from prediction_code.engine import build_engine
 from prediction_code.memory_loader import read_json
+from prediction_code.snapshot_source import load_snapshot_from_mongo
 from prediction_code.predict import predict
 from prediction_code.prediction_log import DuplicateSituationError, JsonlPredictionLog, make_record
 
@@ -63,7 +65,9 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--snapshot", required=True)
+    ap.add_argument("--snapshot", default="", help="snapshot JSON file")
+    ap.add_argument("--snapshot-id", default="",
+                    help="read the snapshot with this situation_id from MongoDB Situation_Snapshot (needs --store mongo)")
     ap.add_argument("--memory", default="", help="folder with EP_/VAL_/REL_ json files (not needed with --store mongo)")
     ap.add_argument("--store", choices=["json", "mongo"], default="json")
     ap.add_argument("--embedder", choices=["local", "none"], default="local")
@@ -74,13 +78,17 @@ def main():
     ap.add_argument("--schema-module", default=None)
     a = ap.parse_args()
     load_dotenv()
+    if bool(a.snapshot) == bool(a.snapshot_id):
+        sys.exit("error: give exactly one of --snapshot <file> or --snapshot-id <situation_id>")
+    if a.snapshot_id and a.store != "mongo":
+        sys.exit("error: --snapshot-id needs --store mongo")
     if a.store == "json" and not a.memory:
         sys.exit("error: --memory <folder> is required with --store json")
     try:
-        snapshot = read_json(a.snapshot)
+        snapshot = read_json(a.snapshot) if a.snapshot else load_snapshot_from_mongo(a.snapshot_id)
         store, labeler, drafter = (build_engine(a.memory, a.embedder, a.store) if a.store != "json"
                                    else build_engine(a.memory, a.embedder))
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, ValueError, RuntimeError, KeyError) as exc:
         sys.exit(f"error: {exc}")
 
     out = predict(snapshot, store, labeler, drafter)
@@ -137,4 +145,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
