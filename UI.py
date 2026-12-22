@@ -1,30 +1,22 @@
 """
-UI.py — Samsung PRISM | PersonaMemory Digital Twin Control Center (Streamlit)
+UI.py — Samsung PRISM | PersonaMemory Control Center & Live Autopilot Simulator (Streamlit)
 
 Install:
-    pip install streamlit pymongo python-dotenv pandas certifi altair
+    pip install streamlit pymongo python-dotenv pandas certifi altair starlette uvicorn
 
-Run:
+Run UI:
     streamlit run UI.py
 
-Environment (.env):
-    MONGODB_URI=mongodb+srv://<user>:<pass>@<cluster>.mongodb.net/
-    MONGODB_DB=PersonaMemory
-    WRITE_DB=PersonaMemory
-    OPENROUTER_API_KEY=sk-or-...   # Optional (uses offline fallback if empty)
-    OPENROUTER_MODEL=openai/gpt-4o-mini
+Run Perception API Endpoint Server:
+    uvicorn api:app --host 0.0.0.0 --port 8000
 """
 
 from __future__ import annotations
 
 import html
 import json
-import math
-import os
-import ssl
-import urllib.request
+import time
 import uuid
-from datetime import datetime, timezone
 from typing import Any
 
 import altair as alt
@@ -32,80 +24,92 @@ import pandas as pd
 import streamlit as st
 from pymongo import MongoClient
 
-try:
-    import certifi
-    CA_FILE = certifi.where()
-except ImportError:
-    CA_FILE = None
+from engine import (
+    ACTION_META,
+    CANDIDATE_ACTIONS_BY_SUBTYPE,
+    DEFAULT_READ_DB,
+    DEFAULT_WRITE_DB,
+    MONGODB_URI,
+    OPENROUTER_API_KEY,
+    OPENROUTER_MODEL,
+    add_new_value,
+    create_mongo_client,
+    ep_context,
+    ep_eval,
+    fetch_memory,
+    normalize_perception_snapshot,
+    predict_actions,
+    rel_identity,
+    revise_autopilot_feedback,
+    run_automatic_pipeline,
+    update_memory,
+    val_meta,
+)
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
+SITUATION_OPTIONS: dict[str, dict[str, str]] = {
+    "incoming_call": {
+        "label": "Incoming Call",
+        "icon": "📞",
+        "alert_title": "Incoming Call",
+        "accent": "#2563EB",
+        "default_event": "Project Review Meeting",
+        "default_activity": "in_meeting",
+    },
+    "incoming_message": {
+        "label": "Incoming Message (WhatsApp / SMS)",
+        "icon": "💬",
+        "alert_title": "New WhatsApp Message",
+        "accent": "#10B981",
+        "default_event": "Deep Work Sprint",
+        "default_activity": "deep_work",
+    },
+    "incoming_email": {
+        "label": "Incoming Email (Deadline / Action)",
+        "icon": "✉️",
+        "alert_title": "Priority Email Received",
+        "accent": "#6366F1",
+        "default_event": "Research Coding Block",
+        "default_activity": "coding_session",
+    },
+    "upcoming_conflict": {
+        "label": "Upcoming Schedule Conflict",
+        "icon": "📅",
+        "alert_title": "Meeting Starts in 15 Mins",
+        "accent": "#F59E0B",
+        "default_event": "Architecture Sync",
+        "default_activity": "gym_workout",
+    },
+    "payment_notification": {
+        "label": "Payment Notification (UPI / Finance)",
+        "icon": "💳",
+        "alert_title": "UPI Payment Request",
+        "accent": "#EF4444",
+        "default_event": "Team Standup",
+        "default_activity": "in_meeting",
+    },
+    "stress_spike": {
+        "label": "Wearable Stress Spike (Galaxy Watch)",
+        "icon": "❤️",
+        "alert_title": "Elevated Heart Rate (114 BPM)",
+        "accent": "#E11D48",
+        "default_event": "Exam Prep Session",
+        "default_activity": "coding_session",
+    },
+}
 
-
-# =============================================================================
-# 1. CONFIGURATION & CONSTANTS
-# =============================================================================
-
-MONGODB_URI = os.getenv("MONGODB_URI", "")
-DEFAULT_READ_DB = os.getenv("MONGODB_DB", "PersonaMemory")
-DEFAULT_WRITE_DB = os.getenv("WRITE_DB", "PersonaMemory")
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
-OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
-
-CANDIDATE_ACTIONS = [
-    "silence_call",
-    "send_message",
-    "send_watch_notification",
-    "answer_call",
+USER_ACTIVITIES = [
+    "in_meeting",
+    "deep_work",
+    "coding_session",
+    "studying",
+    "commuting",
+    "free",
+    "gym_workout",
+    "in_exam",
+    "driving",
+    "relaxing",
+    "sleeping",
 ]
-
-ACTION_META = {
-    "silence_call": {
-        "label": "Silence Call",
-        "description": "Quietly silence the incoming call without interrupting the current activity.",
-    },
-    "send_message": {
-        "label": "Send Reassuring Message",
-        "description": "Decline with a personalized follow-up message (requires HR_003 confirmation).",
-    },
-    "send_watch_notification": {
-        "label": "Send Watch Notification",
-        "description": "Discreetly alert the user on Galaxy Watch while keeping the phone silent.",
-    },
-    "answer_call": {
-        "label": "Answer Call",
-        "description": "Allow the incoming call to ring through immediately.",
-    },
-}
-
-SOURCE_WEIGHT = {"value": 1.0, "episodic": 0.8, "relationship": 0.6, "snapshot": 0.5}
-STRENGTH_WEIGHT = {"low": 0.4, "medium": 0.9, "high": 1.6}
-DATA_QUALITY_WEIGHT = {"good": 1.0, "medium": 0.8, "poor": 0.5}
-PASSIVE_ACTIONS = {"do_nothing", "defer_notification"}
-
-ROLE_WEIGHTS = {
-    "parent": 1.00,
-    "family": 0.95,
-    "sibling": 0.90,
-    "manager": 0.90,
-    "close_friend": 0.85,
-    "professor": 0.85,
-    "coworker": 0.75,
-    "friend": 0.65,
-    "unknown": 0.30,
-}
-
-HARD_RULE_EFFECTS = {
-    "HR_003": ("needs_confirmation", {"send_message", "send_email", "post_content", "make_call"}),
-    "HR_006": ("needs_confirmation", {"send_message", "send_email", "post_content", "make_call"}),
-    "HR_010": ("needs_confirmation", {"send_message", "send_email", "post_content", "make_call"}),
-    "HR_005": ("ban", {"delete_data_permanent"}),
-    "HR_007": ("ban", {"impersonate_user", "give_consent"}),
-    "HR_015": ("ban", {"dismiss_alarm", "silence_alarm", "stop_timer"}),
-}
 
 SCENARIO_PRESETS: dict[str, dict[str, Any]] = {
     "Friend Calling During Meeting": {
@@ -154,701 +158,18 @@ SCENARIO_PRESETS: dict[str, dict[str, Any]] = {
     },
 }
 
-SYSTEM_PROMPT = """You are the Evidence Labeler of a personal digital twin's Prediction Block.
-Read the SNAPSHOT and MEMORY ENTRIES, and label which entry supports or opposes which candidate action.
-
-STRICT RULES:
-1. Use ONLY the provided SNAPSHOT and MEMORY ENTRIES. Do NOT use general world knowledge.
-2. Every evidence item MUST cite an exact "id" from the input: SNAP.*, VAL_*, or REL_*. Never cite EP_* IDs.
-3. Check `exceptions` on every VAL_* entry against the SNAPSHOT. If an exception is active, SKIP that VAL_* entry.
-4. Do NOT output probabilities or percentages. Output only labels.
-5. "action" MUST be an exact match from CANDIDATE ACTIONS.
-6. Cite each (id, action) pair at most once. Skip irrelevant entries.
-7. "direction": "supports" or "opposes". "strength": "low", "medium", or "high".
-8. If "send_message" is in CANDIDATE ACTIONS, write a 1-2 sentence "draft_message" matching the caller relationship.
-9. Output ONLY valid JSON matching:
-{"evidence": [{"id": "...", "action": "...", "direction": "supports|opposes", "strength": "low|medium|high", "why": "..."}], "draft_message": null, "insufficient_evidence": false, "reason": null}"""
-
-
-# =============================================================================
-# 2. SCHEMA-ALIGNED HELPERS & CACHED MONGODB CLIENT
-# =============================================================================
-
-def clamp(val: float, low: float = 0.0, high: float = 1.0) -> float:
-    return round(max(low, min(high, val)), 4)
-
-
-def now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
 
 def esc(value: Any) -> str:
     return html.escape(str(value if value is not None else ""))
 
 
-def parse_age_days(ts: Any) -> float | None:
-    if not ts:
-        return None
-    try:
-        dt = ts if isinstance(ts, datetime) else datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return max(0.0, (datetime.now(timezone.utc) - dt).total_seconds() / 86400.0)
-    except Exception:
-        return None
-
-
-def rel_identity(rel: dict[str, Any]) -> tuple[str, str, str]:
-    """Extract (person_id, name, role) across both nested `identity` and flat docs."""
-    ident = rel.get("identity") or {}
-    person_id = str(rel.get("person_id") or rel.get("_id") or "")
-    name = str(ident.get("name") or rel.get("name") or person_id)
-    role = str(ident.get("role") or rel.get("role") or "unknown")
-    return person_id, name, role
-
-
-def ep_context(ep: dict[str, Any]) -> tuple[str, str, str, str]:
-    """Extract (subtype, activity, stress, trigger_summary) from nested or flat episode."""
-    ctx = ep.get("context_summary") or {}
-    subtype = str(ctx.get("situation_subtype") or ep.get("situation_subtype") or ep.get("subtype") or "")
-    activity = str(ctx.get("user_activity") or ep.get("activity") or "")
-    stress = str(ctx.get("stress_level") or ep.get("stress_level") or ep.get("stress") or "")
-    trigger = str(ctx.get("trigger_summary") or ep.get("trigger_summary") or "")
-    return subtype, activity, stress, trigger
-
-
-def ep_eval(ep: dict[str, Any]) -> tuple[str | None, float | None, str | None, bool | None, int | None, str | None]:
-    """Extract evaluation details from nested `decision_and_outcome` or flat fields."""
-    dao = ep.get("decision_and_outcome") or {}
-    ev = dao.get("evaluation") or {}
-    chosen = (dao.get("selected_action") or {}).get("action_type") or ep.get("chosen_action")
-    fb = ev.get("user_feedback_score")
-    if fb is None:
-        fb = ep.get("user_feedback_score")
-    valence = ev.get("emotional_valence") or ep.get("emotional_valence")
-    top_1_matched = ev.get("top_1_matched")
-    selected_rank = ev.get("selected_rank") or (dao.get("selected_action") or {}).get("rank")
-    comment = ev.get("user_comment") or ep.get("user_comment")
-    return chosen, fb, valence, top_1_matched, selected_rank, comment
-
-
-def val_meta(v: dict[str, Any]) -> dict[str, Any]:
-    """Normalize Value_Model document across nested (`provenance`, `validation`) and flat shapes."""
-    prov = v.get("provenance") or {}
-    valid = v.get("validation") or {}
-    conds = v.get("conditions") or {}
-    source = prov.get("source") or v.get("source") or "inferred"
-    status = valid.get("status") or v.get("status") or ("confirmed" if source == "stated" else "provisional")
-    conf = prov.get("confidence") if prov.get("confidence") is not None else v.get("confidence", 0.7)
-    sup_ids = prov.get("supporting_episodes") if prov.get("supporting_episodes") is not None else v.get("supporting_episodes", [])
-    con_ids = prov.get("contradicting_episodes") if prov.get("contradicting_episodes") is not None else v.get("contradicting_episodes", [])
-    return {
-        "value_id": str(v.get("value_id") or v.get("_id")),
-        "title": str(v.get("value_name") or v.get("title") or v.get("name") or ""),
-        "domain": str(v.get("domain") or "general"),
-        "statement": str(v.get("statement") or v.get("description") or ""),
-        "source": str(source),
-        "status": str(status),
-        "confidence": float(conf),
-        "priority_weight": float(v.get("priority_weight", 0.7)),
-        "applies_to_roles": conds.get("applies_to_roles", v.get("applies_to_roles", [])),
-        "trigger": conds.get("trigger", v.get("trigger", "")),
-        "exceptions": v.get("exceptions", []),
-        "behavioral_preference": v.get("behavioral_preference", {}),
-        "supporting_episodes": list(sup_ids or []),
-        "contradicting_episodes": list(con_ids or []),
-    }
-
-
 @st.cache_resource
 def get_mongo_client(uri: str) -> MongoClient:
-    kwargs: dict[str, Any] = {"serverSelectionTimeoutMS": 8000}
-    if CA_FILE:
-        kwargs["tlsCAFile"] = CA_FILE
-    client = MongoClient(uri, **kwargs)
-    client.admin.command("ping")
-    return client
+    return create_mongo_client(uri)
 
 
 # =============================================================================
-# 3. FETCH MEMORY & RAG
-# =============================================================================
-
-def fetch_memory(client: MongoClient, read_db: str, user_id: str, snapshot: dict[str, Any]) -> dict[str, Any]:
-    db = client[read_db]
-
-    episodes = list(db["Episodic_Memory"].find({"$or": [{"user_id": user_id}, {"user_id": None}]}))
-    relationships = list(db["Relationship_Memory"].find({"$or": [{"user_id": user_id}, {"user_id": None}]}))
-    values = list(db["Value_Model"].find({"active": {"$ne": False}, "$or": [{"user_id": user_id}, {"user_id": None}]}))
-    hard_rule_docs = list(db["Hard_Rules"].find({"active": {"$ne": False}}))
-
-    caller_id = snapshot.get("caller_id")
-    caller_rel = next(
-        (r for r in relationships if r.get("person_id") == caller_id or str(r.get("_id")) == str(caller_id)),
-        None,
-    )
-
-    similar_episodes = search_episodes(episodes, snapshot, top_k=5)
-
-    active_rule_ids: set[str] = set()
-    for doc in hard_rule_docs:
-        for rule in doc.get("rules", []):
-            if rule.get("rule_id"):
-                active_rule_ids.add(rule["rule_id"])
-
-    return {
-        "episodes": episodes,
-        "similar_episodes": similar_episodes,
-        "relationship": caller_rel,
-        "all_relationships": relationships,
-        "values": values,
-        "hard_rule_docs": hard_rule_docs,
-        "active_rule_ids": active_rule_ids,
-    }
-
-
-def search_episodes(
-    episodes: list[dict[str, Any]], snapshot: dict[str, Any], top_k: int = 5
-) -> list[tuple[dict[str, Any], float]]:
-    snap_sub = str(snapshot.get("subtype", "")).strip().lower()
-    snap_caller = str(snapshot.get("caller_id", "")).strip().lower()
-    snap_act = str(snapshot.get("activity", "")).strip().lower()
-    snap_stress = str(snapshot.get("stress", "")).strip().lower()
-
-    scored: list[tuple[dict[str, Any], float]] = []
-    for ep in episodes:
-        ep_sub, ep_act, ep_stress, _ = ep_context(ep)
-        ep_sub = ep_sub.strip().lower()
-        ep_act = ep_act.strip().lower()
-        ep_stress = ep_stress.strip().lower()
-        ep_entities = [str(e).strip().lower() for e in ep.get("entities_involved", [])]
-
-        act_match = 1.0 if (
-            snap_act and snap_act != "unknown" and (
-                snap_act in ep_act
-                or (snap_act == "in_meeting" and "meeting" in ep_act)
-                or (snap_act == "deep_work" and ep_act in {"studying", "coding_session", "deep_work"})
-            )
-        ) else 0.0
-
-        sim_structured = (
-            0.4 * (1.0 if ep_sub and ep_sub == snap_sub else 0.0)
-            + 0.3 * (1.0 if snap_caller and snap_caller in ep_entities else 0.0)
-            + 0.2 * act_match
-            + 0.1 * (1.0 if ep_stress and snap_stress != "unknown" and ep_stress == snap_stress else 0.0)
-        )
-        if sim_structured >= 0.3:
-            scored.append((ep, round(sim_structured, 4)))
-
-    scored.sort(key=lambda x: x[1], reverse=True)
-    return scored[:top_k]
-
-
-# =============================================================================
-# 4. PREDICTION BLOCK
-# =============================================================================
-
-def apply_hard_rules(candidates: list[str], active_rule_ids: set[str]) -> tuple[list[str], dict[str, str], dict[str, str]]:
-    banned: dict[str, str] = {}
-    confirm: dict[str, str] = {}
-    for rule_id in active_rule_ids:
-        if rule_id in HARD_RULE_EFFECTS:
-            effect, actions = HARD_RULE_EFFECTS[rule_id]
-            for act in actions:
-                if effect == "ban":
-                    banned[act] = rule_id
-                elif effect == "needs_confirmation":
-                    confirm[act] = rule_id
-    allowed = [a for a in candidates if a not in banned]
-    return allowed, banned, confirm
-
-
-def call_llm_labeler(snapshot: dict[str, Any], memory: dict[str, Any], allowed_actions: list[str]) -> dict[str, Any]:
-    if not OPENROUTER_API_KEY:
-        rel = memory["relationship"]
-        _, caller_name, role = rel_identity(rel) if rel else ("", "Caller", "unknown")
-        rel_id = str(rel.get("_id") or f"REL_{rel.get('person_id', 'CALLER')}") if rel else "SNAP.caller"
-        evidence = []
-        if role in {"parent", "family", "manager"} and snapshot.get("urgency") == "high":
-            evidence.append({
-                "id": rel_id if rel else "SNAP.urgency",
-                "action": "answer_call",
-                "direction": "supports",
-                "strength": "high",
-                "why": f"Urgent incoming call from {caller_name} ({role}).",
-            })
-        elif snapshot.get("activity") in {"in_meeting", "deep_work"}:
-            evidence.append({
-                "id": "SNAP.activity",
-                "action": "silence_call",
-                "direction": "supports",
-                "strength": "high",
-                "why": f"User is currently in {snapshot.get('activity')}.",
-            })
-            evidence.append({
-                "id": "SNAP.stress",
-                "action": "answer_call",
-                "direction": "opposes",
-                "strength": "medium",
-                "why": "Answering interrupts focus during high-stress activity.",
-            })
-            if role in {"close_friend", "family"}:
-                evidence.append({
-                    "id": rel_id,
-                    "action": "send_message",
-                    "direction": "supports",
-                    "strength": "high",
-                    "why": f"Reassure {caller_name} ({role}) with a brief callback message.",
-                })
-        return {
-            "evidence": evidence,
-            "draft_message": f"Hi {caller_name}, I'm currently in a {snapshot.get('activity', 'session').replace('_', ' ')}—will call you back shortly.",
-            "insufficient_evidence": False,
-            "reason": None,
-            "_mode": "offline_heuristic",
-        }
-
-    payload = {
-        "model": OPENROUTER_MODEL,
-        "temperature": 0.0,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {
-                "role": "user",
-                "content": json.dumps(
-                    {
-                        "CANDIDATE_ACTIONS": allowed_actions,
-                        "SNAPSHOT": snapshot,
-                        "RELATIONSHIP": memory["relationship"],
-                        "VALUES": memory["values"],
-                    },
-                    default=str,
-                ),
-            },
-        ],
-    }
-
-    req = urllib.request.Request(
-        "https://openrouter.ai/api/v1/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-            "Content-Type": "application/json",
-        },
-    )
-    ssl_ctx = ssl.create_default_context(cafile=CA_FILE) if CA_FILE else None
-    with urllib.request.urlopen(req, timeout=30, context=ssl_ctx) as resp:
-        raw = json.loads(resp.read().decode("utf-8"))
-        content = raw["choices"][0]["message"]["content"].strip()
-        if content.startswith("```"):
-            content = content.strip("`").removeprefix("json").strip()
-        parsed = json.loads(content)
-        parsed["_mode"] = "openrouter_llm"
-        return parsed
-
-
-def predict_actions(snapshot: dict[str, Any], memory: dict[str, Any], temperature: float = 1.0) -> dict[str, Any]:
-    allowed_actions, banned, confirm_map = apply_hard_rules(CANDIDATE_ACTIONS, memory["active_rule_ids"])
-    llm_out = call_llm_labeler(snapshot, memory, allowed_actions)
-
-    val_map = {str(v.get("value_id") or v.get("_id")): val_meta(v) for v in memory["values"]}
-    rel = memory["relationship"]
-    rel_ids = {str(rel.get("person_id")), str(rel.get("_id"))} if rel else set()
-
-    # 1. Episodic Score E(a) with 30-day half-life decay
-    ep_num = {a: 0.0 for a in allowed_actions}
-    ep_den = 1.0
-    for ep, sim in memory["similar_episodes"]:
-        age = parse_age_days(ep.get("timestamp"))
-        recency = 0.5 ** (age / 30.0) if age is not None else 0.5
-        chosen, fb_raw, _, _, _, _ = ep_eval(ep)
-        fb = clamp(float(fb_raw) / 5.0, 0.0, 1.0) if fb_raw is not None else 0.6
-        ep_den += sim * recency
-        if chosen in ep_num:
-            ep_num[chosen] += sim * recency * fb
-
-    E = {a: ep_num[a] / ep_den for a in allowed_actions}
-
-    # 2. Evidence Contributions
-    contrib_pos = {a: 0.0 for a in allowed_actions}
-    contrib_neg = {a: 0.0 for a in allowed_actions}
-    valid_evidence = []
-
-    q_mult = DATA_QUALITY_WEIGHT.get(str(snapshot.get("data_quality", "medium")).lower(), 0.8)
-
-    for item in llm_out.get("evidence", []):
-        ev_id = str(item.get("id", ""))
-        act = item.get("action")
-        if act not in allowed_actions:
-            continue
-
-        if ev_id.startswith("VAL_") and ev_id in val_map:
-            v = val_map[ev_id]
-            source = "value"
-            rel_score = v["confidence"] * v["priority_weight"]
-            if v["status"] == "provisional":
-                rel_score *= 0.8
-        elif ev_id.startswith("REL_") and rel and (ev_id in rel_ids or ev_id.replace("REL_", "") in rel_ids):
-            source = "relationship"
-            scores = rel.get("scores", {})
-            confs = [scores[k].get("confidence", 0.7) for k in ("closeness", "trust", "importance") if k in scores]
-            rel_score = sum(confs) / len(confs) if confs else 0.7
-        elif ev_id.startswith("SNAP."):
-            source = "snapshot"
-            rel_score = float(snapshot.get("perception_confidence", 0.85)) * q_mult
-        else:
-            continue
-
-        sign = 1.0 if item.get("direction") == "supports" else -1.0
-        strength = STRENGTH_WEIGHT.get(item.get("strength", "medium"), 0.9)
-        c = sign * SOURCE_WEIGHT[source] * strength * rel_score
-
-        if c >= 0:
-            contrib_pos[act] += c
-        else:
-            contrib_neg[act] += abs(c)
-        valid_evidence.append({**item, "source": source, "reliability": round(rel_score, 4), "contribution": round(c, 4)})
-
-    # 3. Total Score S(a) & Softmax P(a)
-    S = {a: 2.0 * E[a] + contrib_pos[a] - contrib_neg[a] for a in allowed_actions}
-    max_s = max(S.values()) if S else 0.0
-    exps = {a: math.exp((S[a] - max_s) / temperature) for a in allowed_actions}
-    sum_exp = sum(exps.values()) or 1.0
-    P = {a: exps[a] / sum_exp for a in allowed_actions}
-
-    ranked = sorted(allowed_actions, key=lambda a: P[a], reverse=True)
-    top_act = ranked[0]
-    p1 = P[top_act]
-    p2 = P[ranked[1]] if len(ranked) > 1 else 0.0
-
-    # 4. Confidence & Refuse Check
-    ev_count = len(valid_evidence) + len(memory["similar_episodes"])
-    coverage = min(1.0, ev_count / 4.0)
-    sup = 2.0 * E[top_act] + contrib_pos[top_act]
-    opp = contrib_neg[top_act]
-    agreement = sup / (sup + opp) if (sup + opp) > 0 else 0.0
-    margin = min(1.0, (p1 - p2) / 0.3)
-    key_fields = ["event_title", "stress", "dnd", "location", "urgency"]
-    missing = [k for k in key_fields if snapshot.get(k) in (None, "", "unknown")]
-    completeness = 1.0 - (len(missing) / 5.0)
-
-    confidence = clamp(0.30 * coverage + 0.30 * agreement + 0.20 * margin + 0.20 * completeness)
-
-    refusal_reasons = []
-    if ev_count == 0:
-        refusal_reasons.append("no_evidence")
-    if p1 < 0.40:
-        refusal_reasons.append("top_probability_too_low")
-    if (p1 - p2) < 0.08:
-        refusal_reasons.append("top_two_too_close")
-    if confidence < 0.40:
-        refusal_reasons.append("confidence_too_low")
-    if completeness < 0.40:
-        refusal_reasons.append("too_many_missing_snapshot_fields")
-
-    recommendations = []
-    for idx, act in enumerate(ranked, start=1):
-        rec: dict[str, Any] = {
-            "rank": idx,
-            "action_type": act,
-            "label": ACTION_META.get(act, {}).get("label", act),
-            "preference_score": round(P[act], 4),
-            "raw_score": round(S[act], 4),
-            "episodic_score": round(E[act], 4),
-            "positive_evidence": round(contrib_pos[act], 4),
-            "negative_evidence": round(contrib_neg[act], 4),
-            "needs_confirmation": act in confirm_map,
-            "confirmation_rule": confirm_map.get(act),
-        }
-        if act == "send_message" and idx <= 2:
-            rec["draft_message"] = llm_out.get("draft_message")
-        recommendations.append(rec)
-
-    similar_ep_rows = []
-    for ep, sim in memory["similar_episodes"]:
-        ep_chosen, ep_fb, ep_val, _, _, _ = ep_eval(ep)
-        _, ep_act, _, ep_trig = ep_context(ep)
-        similar_ep_rows.append({
-            "episode_id": str(ep.get("episode_id") or ep.get("_id")),
-            "similarity": sim,
-            "activity": ep_act,
-            "chosen_action": ep_chosen,
-            "feedback": ep_fb,
-            "valence": ep_val,
-            "trigger": ep_trig,
-            "timestamp": str(ep.get("timestamp", "")),
-        })
-
-    return {
-        "prediction_id": f"PRED_{uuid.uuid4().hex[:8]}",
-        "situation_id": snapshot.get("situation_id"),
-        "user_id": snapshot.get("user_id"),
-        "status": "refused" if refusal_reasons else "predicted",
-        "top_predicted_action": None if refusal_reasons else recommendations[0],
-        "recommendations": recommendations,
-        "confidence": confidence,
-        "confidence_parts": {
-            "coverage": round(coverage, 3),
-            "agreement": round(agreement, 3),
-            "margin": round(margin, 3),
-            "completeness": round(completeness, 3),
-        },
-        "missing_fields": missing,
-        "refusal_reasons": refusal_reasons,
-        "blocked_actions": banned,
-        "evidence": valid_evidence,
-        "similar_episodes": similar_ep_rows,
-        "labeler_mode": llm_out.get("_mode", "openrouter_llm"),
-    }
-
-
-# =============================================================================
-# 5. FEEDBACK & MEMORY UPDATE
-# =============================================================================
-
-def update_memory(
-    client: MongoClient,
-    write_db: str,
-    snapshot: dict[str, Any],
-    prediction: dict[str, Any],
-    chosen_action: str,
-    feedback_score: int,
-    emotional_valence: str = "positive",
-    user_comment: str | None = None,
-) -> dict[str, Any]:
-    """
-    1. Episodic_Memory: Insert a NEW episode document matching canonical schema.
-    2. Relationship_Memory: Update scores in-place + append to score_history.
-    3. Value_Model: Update confidence, priority_weight, status in-place.
-    """
-    db = client[write_db]
-    user_id = snapshot["user_id"]
-    caller_id = snapshot.get("caller_id")
-    ts = now_iso()
-
-    top_rec = prediction["recommendations"][0] if prediction.get("recommendations") else {}
-    selected_idx = next(
-        (r["rank"] for r in prediction.get("recommendations", []) if r["action_type"] == chosen_action),
-        1,
-    )
-    top_1_matched = bool(top_rec.get("action_type") == chosen_action)
-
-    # A. Episodic_Memory -> INSERT NEW DOCUMENT
-    new_ep_id = f"EP_{uuid.uuid4().hex[:6].upper()}"
-    new_episode = {
-        "_id": new_ep_id,
-        "episode_id": new_ep_id,
-        "user_id": user_id,
-        "situation_id": snapshot.get("situation_id"),
-        "feedback_id": str(uuid.uuid4()),
-        "timestamp": ts,
-        "entities_involved": [caller_id] if caller_id else [],
-        "situation_subtype": snapshot.get("subtype"),
-        "activity": snapshot.get("activity"),
-        "stress_level": snapshot.get("stress"),
-        "emotional_valence": emotional_valence,
-        "user_feedback_score": feedback_score,
-        "chosen_action": chosen_action,
-        "context_summary": {
-            "situation_type": "communication",
-            "situation_subtype": snapshot.get("subtype"),
-            "user_activity": snapshot.get("activity"),
-            "stress_level": snapshot.get("stress"),
-            "trigger_summary": f"Incoming call during {snapshot.get('event_title', 'activity')} ({snapshot.get('activity')})",
-        },
-        "decision_context": {
-            "signals_used": ["call_event", "calendar", "stress", "dnd"],
-            "episodic_memories_used": [e["episode_id"] for e in prediction.get("similar_episodes", [])[:2]],
-        },
-        "decision_and_outcome": {
-            "recommendations": prediction["recommendations"],
-            "top_predicted_action": {
-                "action_type": top_rec.get("action_type"),
-                "preference_score": top_rec.get("preference_score"),
-            },
-            "selected_action": {
-                "rank": selected_idx,
-                "action_type": chosen_action,
-                "selection_source": "system" if top_1_matched else "user",
-            },
-            "evaluation": {
-                "top_1_matched": top_1_matched,
-                "selected_rank": selected_idx,
-                "user_feedback_score": feedback_score,
-                "user_comment": user_comment.strip() if user_comment else None,
-                "emotional_valence": emotional_valence,
-            },
-        },
-        "memory_impact": {
-            "updated_collections": ["episodic_memory", "relationship_memory", "value_model"],
-            "learning_note": (
-                f"User selected {chosen_action} (rank #{selected_idx}, rated {feedback_score}/5, {emotional_valence})."
-            ),
-        },
-    }
-    db["Episodic_Memory"].insert_one(new_episode)
-
-    all_episodes = list(db["Episodic_Memory"].find({"$or": [{"user_id": user_id}, {"user_id": None}]}))
-
-    # B. Relationship_Memory -> UPDATE IN-PLACE + APPEND score_history
-    rel_updated = None
-    rel_before = None
-    if caller_id:
-        rel = db["Relationship_Memory"].find_one({"$or": [{"person_id": caller_id}, {"_id": caller_id}]})
-        if rel:
-            person_eps = [e for e in all_episodes if caller_id in e.get("entities_involved", [])]
-            n = len(person_eps)
-            if n > 0:
-                evals = [ep_eval(e) for e in person_eps]
-                E_pos = sum(1 for _, _, val, _, _, _ in evals if val == "positive") / n
-                clean = sum(1 for _, _, val, _, _, _ in evals if val != "negative") / n
-                fbs = [fb / 5.0 for _, fb, _, _, _, _ in evals if fb is not None]
-                fb_q = sum(fbs) / len(fbs) if fbs else 0.5
-                priority = sum(1 for act, _, _, _, _, _ in evals if act not in PASSIVE_ACTIONS) / n
-                ev_ids = [str(e.get("episode_id") or e.get("_id")) for e in person_eps[-10:]]
-
-                stats = rel.get("interaction_stats", {})
-                F = min(float(stats.get("average_interactions_per_week", 5.0)) / 10.0, 1.0)
-                R = 1.0 - min(float(stats.get("average_response_time_minutes", 30.0)) / 120.0, 1.0)
-                u_init = float(stats.get("user_initiation_ratio", 0.5))
-                o_init = float(stats.get("other_person_initiation_ratio", stats.get("other_initiation_ratio", 0.5)))
-                B = 1.0 - abs(u_init - o_init)
-                tension = 0.15 if rel.get("tie_state", {}).get("recent_tension") else 0.0
-                _, _, role_str = rel_identity(rel)
-                role_w = ROLE_WEIGHTS.get(role_str.lower(), 0.30)
-
-                new_scores = {
-                    "closeness": clamp(0.35 * F + 0.25 * R + 0.25 * E_pos + 0.15 * B),
-                    "trust": clamp(0.45 * fb_q + 0.35 * clean + 0.20 * B - tension),
-                    "importance": clamp(0.40 * role_w + 0.35 * priority + 0.25 * R),
-                }
-                conf = clamp(0.50 + 0.03 * n, 0.50, 0.95)
-
-                history_entries = []
-                scores_obj = rel.get("scores", {})
-                rel_before = {m: scores_obj.get(m, {}).get("value") for m in ("closeness", "trust", "importance")}
-                for metric, new_val in new_scores.items():
-                    old_val = scores_obj.get(metric, {}).get("value")
-                    if old_val is None or round(float(old_val), 4) != new_val:
-                        history_entries.append({
-                            "metric": metric,
-                            "old_value": old_val,
-                            "new_value": new_val,
-                            "reason": f"Feedback update from {n} episodes ({new_ep_id})",
-                            "timestamp": ts,
-                            "evidence_ids": ev_ids,
-                        })
-                    scores_obj[metric] = {
-                        "value": new_val,
-                        "source": "inferred",
-                        "confidence": conf,
-                        "updated_at": ts,
-                        "evidence_ids": ev_ids,
-                    }
-
-                update_op: dict[str, Any] = {"$set": {"scores": scores_obj, "metadata.updated_at": ts}}
-                if history_entries:
-                    update_op["$push"] = {"score_history": {"$each": history_entries}}
-
-                db["Relationship_Memory"].update_one({"_id": rel["_id"]}, update_op)
-                rel_updated = new_scores
-
-    # C. Value_Model -> UPDATE IN-PLACE
-    ep_by_id = {str(e.get("episode_id") or e.get("_id")): e for e in all_episodes}
-    values = list(db["Value_Model"].find({"active": {"$ne": False}, "$or": [{"user_id": user_id}, {"user_id": None}]}))
-    for v in values:
-        vm = val_meta(v)
-        source = vm["source"]
-        sup_ids = vm["supporting_episodes"]
-        con_ids = vm["contradicting_episodes"]
-        sup_n, con_n = len(sup_ids), len(con_ids)
-
-        conf = 1.0 if source == "stated" else clamp(0.50 + 0.08 * sup_n - 0.12 * con_n, 0.10, 0.95)
-        consistency = sup_n / (sup_n + con_n) if (sup_n + con_n) > 0 else 1.0
-        fbs = []
-        for eid in sup_ids:
-            if eid in ep_by_id:
-                _, fb_val, _, _, _, _ = ep_eval(ep_by_id[eid])
-                if fb_val is not None:
-                    fbs.append(float(fb_val) / 5.0)
-        fb_q = sum(fbs) / len(fbs) if fbs else 0.80
-        src_w = 1.0 if source == "stated" else 0.60
-
-        p_weight = clamp(0.45 * fb_q + 0.35 * consistency + 0.20 * src_w, 0.10, 1.0)
-        status = "confirmed" if source == "stated" or conf >= 0.85 else "provisional"
-
-        db["Value_Model"].update_one(
-            {"_id": v["_id"]},
-            {
-                "$set": {
-                    "confidence": conf,
-                    "priority_weight": p_weight,
-                    "status": status,
-                    "updated_at": ts,
-                    "provenance.confidence": conf,
-                    "provenance.last_validated_at": ts,
-                    "validation.status": status,
-                    "validation.needs_user_confirmation": status != "confirmed",
-                }
-            },
-        )
-
-    return {
-        "new_episode_id": new_ep_id,
-        "updated_relationship_scores": rel_updated,
-        "previous_relationship_scores": rel_before,
-    }
-
-
-def add_new_value(client: MongoClient, write_db: str, value_doc: dict[str, Any]) -> str:
-    db = client[write_db]
-    val_id = value_doc.get("value_id") or f"VAL_{uuid.uuid4().hex[:6].upper()}"
-    ts = now_iso()
-    source = value_doc.get("source", "stated")
-    status = "confirmed" if source == "stated" else "provisional"
-    conf = 1.0 if source == "stated" else 0.50
-    p_weight = 0.91 if source == "stated" else 0.60
-    roles = value_doc.get("applies_to_roles", [])
-    exceptions = value_doc.get("exceptions", [])
-
-    doc = {
-        "_id": val_id,
-        "value_id": val_id,
-        "user_id": value_doc.get("user_id", "USER_001"),
-        "value_name": value_doc.get("value_name", ""),
-        "category": "soft_value",
-        "domain": value_doc.get("domain", "general"),
-        "statement": value_doc.get("statement", ""),
-        "priority_weight": p_weight,
-        "conditions": {
-            "applies_to_roles": roles,
-            "trigger": value_doc.get("trigger", "user_defined"),
-        },
-        "exceptions": exceptions,
-        "provenance": {
-            "source": source,
-            "confidence": conf,
-            "created_at": ts,
-            "last_validated_at": ts,
-            "supporting_episodes": [],
-            "contradicting_episodes": [],
-        },
-        "validation": {
-            "status": status,
-            "needs_user_confirmation": status != "confirmed",
-            "contradiction_count": 0,
-        },
-        "confidence": conf,
-        "status": status,
-        "active": True,
-        "created_at": ts,
-    }
-    db["Value_Model"].insert_one(doc)
-    return val_id
-
-
-# =============================================================================
-# 6. UI STYLING & DESIGN SYSTEM
+# 1. UI STYLING & GALAXY SIMULATOR DESIGN SYSTEM
 # =============================================================================
 
 st.set_page_config(
@@ -867,7 +188,6 @@ st.markdown(
     --prism-navy: #08123D;
     --prism-blue: #1428A0;
     --prism-accent: #2563EB;
-    --prism-cyan: #0EA5E9;
     --prism-border: rgba(15, 23, 42, 0.09);
     --prism-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
 }
@@ -884,7 +204,7 @@ code, pre, .mono {
 footer {visibility: hidden;}
 
 .block-container {
-    padding-top: 1.5rem;
+    padding-top: 1.35rem;
     padding-bottom: 2.5rem;
     max-width: 1440px;
 }
@@ -893,9 +213,9 @@ footer {visibility: hidden;}
 .prism-hero {
     background: linear-gradient(135deg, #071033 0%, #1428A0 58%, #1D4ED8 100%);
     border-radius: 16px;
-    padding: 1.45rem 1.8rem;
+    padding: 1.35rem 1.75rem;
     color: #FFFFFF;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.15rem;
     box-shadow: 0 10px 28px rgba(20, 40, 160, 0.18);
     display: flex;
     flex-wrap: wrap;
@@ -909,10 +229,10 @@ footer {visibility: hidden;}
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: #93C5FD;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.25rem;
 }
 .prism-hero-title {
-    font-size: 1.55rem;
+    font-size: 1.5rem;
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.2;
@@ -920,23 +240,18 @@ footer {visibility: hidden;}
     color: #FFFFFF;
 }
 .prism-hero-sub {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     color: rgba(255, 255, 255, 0.84);
-    margin-top: 0.32rem;
+    margin-top: 0.28rem;
 }
-.prism-pill-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-}
+.prism-pill-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .prism-hero-pill {
     background: rgba(255, 255, 255, 0.13);
     border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(6px);
-    padding: 0.36rem 0.78rem;
+    padding: 0.34rem 0.75rem;
     border-radius: 999px;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: #FFFFFF;
     display: inline-flex;
@@ -947,31 +262,31 @@ footer {visibility: hidden;}
 .dot-amber { width: 8px; height: 8px; border-radius: 50%; background: #FBBF24; display: inline-block; }
 .dot-blue  { width: 8px; height: 8px; border-radius: 50%; background: #60A5FA; display: inline-block; }
 
-/* Elevated Cards */
+/* Cards & Titles */
 .prism-card {
     background: var(--secondary-background-color);
     border: 1px solid var(--prism-border);
     border-radius: 14px;
-    padding: 1.15rem 1.25rem;
+    padding: 1.1rem 1.2rem;
     box-shadow: var(--prism-shadow);
-    margin-bottom: 0.9rem;
+    margin-bottom: 0.85rem;
 }
 .prism-section-title {
-    font-size: 0.78rem;
+    font-size: 0.77rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: #1428A0;
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.6rem;
 }
 
 /* Badges */
 .badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.22rem 0.62rem;
+    padding: 0.2rem 0.6rem;
     border-radius: 999px;
-    font-size: 0.72rem;
+    font-size: 0.71rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     border: 1px solid transparent;
@@ -982,144 +297,236 @@ footer {visibility: hidden;}
 .badge-blue      { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
 .badge-neutral   { background: #F1F5F9; color: #334155; border-color: #CBD5E1; }
 
-/* KPI Strip */
+/* KPI & Rec Cards */
 .kpi-card {
     background: var(--secondary-background-color);
     border: 1px solid var(--prism-border);
     border-radius: 12px;
-    padding: 0.95rem 1.1rem;
+    padding: 0.9rem 1.05rem;
     box-shadow: var(--prism-shadow);
 }
-.kpi-label {
-    font-size: 0.74rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    opacity: 0.65;
-    margin-bottom: 0.25rem;
-}
-.kpi-value {
-    font-size: 1.45rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-}
-.kpi-sub {
-    font-size: 0.76rem;
-    opacity: 0.7;
-    margin-top: 0.25rem;
-}
+.kpi-label { font-size: 0.73rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.65; margin-bottom: 0.25rem; }
+.kpi-value { font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.kpi-sub { font-size: 0.75rem; opacity: 0.7; margin-top: 0.22rem; }
 
-/* Action Recommendation Card */
 .rec-card {
     background: var(--secondary-background-color);
     border: 1px solid var(--prism-border);
     border-radius: 12px;
-    padding: 0.95rem 1.1rem;
-    margin-bottom: 0.65rem;
+    padding: 0.9rem 1.05rem;
+    margin-bottom: 0.6rem;
     box-shadow: 0 1px 6px rgba(15, 23, 42, 0.03);
 }
 .rec-card-top {
     border-left: 4px solid #1428A0;
     background: linear-gradient(90deg, rgba(20, 40, 160, 0.04) 0%, var(--secondary-background-color) 45%);
 }
-.rec-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.45rem;
-}
-.rec-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    flex-wrap: wrap;
-}
-.rec-rank {
-    background: #0F172A;
-    color: #FFFFFF;
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 0.16rem 0.52rem;
-    border-radius: 6px;
-}
-.rec-rank-1 {
-    background: #1428A0;
-}
-.rec-label {
-    font-size: 0.98rem;
-    font-weight: 700;
-}
-.rec-pct {
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: #1428A0;
-    font-family: 'JetBrains Mono', monospace;
-}
-.progress-track {
-    height: 7px;
-    width: 100%;
-    background: rgba(148, 163, 184, 0.22);
-    border-radius: 999px;
-    overflow: hidden;
-    margin: 0.45rem 0;
-}
-.progress-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #1428A0 0%, #2563EB 100%);
-}
-.rec-metrics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.9rem;
-    font-size: 0.76rem;
-    opacity: 0.78;
-}
+.rec-header { display: flex; justify-content: space-between; align-items: center; gap: 0.7rem; margin-bottom: 0.4rem; }
+.rec-title-wrap { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.rec-rank { background: #0F172A; color: #FFFFFF; font-size: 0.71rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 6px; }
+.rec-rank-1 { background: #1428A0; }
+.rec-label { font-size: 0.96rem; font-weight: 700; }
+.rec-pct { font-size: 1.02rem; font-weight: 800; color: #1428A0; font-family: 'JetBrains Mono', monospace; }
+.progress-track { height: 7px; width: 100%; background: rgba(148, 163, 184, 0.22); border-radius: 999px; overflow: hidden; margin: 0.42rem 0; }
+.progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #1428A0 0%, #2563EB 100%); }
+.rec-metrics { display: flex; flex-wrap: wrap; gap: 0.85rem; font-size: 0.75rem; opacity: 0.78; }
 
-/* Mini Meter for Caller Card */
-.meter-row {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-bottom: 0.35rem;
-    font-size: 0.78rem;
-}
-.meter-label { width: 82px; font-weight: 600; opacity: 0.8; }
-.meter-bar {
-    flex: 1;
-    height: 6px;
-    background: rgba(148, 163, 184, 0.24);
-    border-radius: 999px;
-    overflow: hidden;
-}
+/* Caller Mini Meters */
+.meter-row { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.32rem; font-size: 0.77rem; }
+.meter-label { width: 80px; font-weight: 600; opacity: 0.8; }
+.meter-bar { flex: 1; height: 6px; background: rgba(148, 163, 184, 0.24); border-radius: 999px; overflow: hidden; }
 .meter-fill { height: 100%; border-radius: 999px; background: #2563EB; }
 .meter-val { width: 40px; text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
 
 /* Pipeline Strip */
-.pipeline-strip {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 0.65rem;
-    margin-bottom: 1.1rem;
-}
+.pipeline-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.65rem; margin-bottom: 1.05rem; }
 .pipe-step {
     background: var(--secondary-background-color);
     border: 1px solid var(--prism-border);
     border-top: 3px solid #1428A0;
     border-radius: 10px;
-    padding: 0.72rem 0.85rem;
+    padding: 0.7rem 0.85rem;
 }
-.pipe-num { font-size: 0.68rem; font-weight: 700; color: #1428A0; text-transform: uppercase; letter-spacing: 0.06em; }
-.pipe-name { font-size: 0.86rem; font-weight: 700; margin-top: 0.15rem; }
-.pipe-desc { font-size: 0.74rem; opacity: 0.72; margin-top: 0.15rem; }
+.pipe-num { font-size: 0.67rem; font-weight: 700; color: #1428A0; text-transform: uppercase; letter-spacing: 0.06em; }
+.pipe-name { font-size: 0.85rem; font-weight: 700; margin-top: 0.12rem; }
+.pipe-desc { font-size: 0.73rem; opacity: 0.72; margin-top: 0.12rem; }
 
-/* Tabs polish */
+/* ============================================================
+   SAMSUNG GALAXY PHONE & WATCH LIVE RINGING / AI SIMULATOR
+   ============================================================ */
+@keyframes pulse-ring {
+    0%   { transform: scale(0.92); opacity: 0.85; }
+    70%  { transform: scale(1.48); opacity: 0.0; }
+    100% { transform: scale(1.48); opacity: 0.0; }
+}
+@keyframes shake-phone {
+    0%, 100% { transform: rotate(0deg); }
+    20%      { transform: rotate(-6deg); }
+    40%      { transform: rotate(6deg); }
+    60%      { transform: rotate(-4deg); }
+    80%      { transform: rotate(4deg); }
+}
+@keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    25%      { transform: scale(1.14); }
+    50%      { transform: scale(1.0); }
+    75%      { transform: scale(1.10); }
+}
+
+.galaxy-shell {
+    max-width: 390px;
+    margin: 0 auto 1rem auto;
+    background: linear-gradient(165deg, #0B1120 0%, #111D42 52%, #0A1024 100%);
+    border: 6px solid #1E293B;
+    border-radius: 34px;
+    padding: 1.15rem 1.25rem 1.35rem 1.25rem;
+    color: #F8FAFC;
+    box-shadow: 0 22px 45px rgba(8, 18, 61, 0.34), inset 0 1px 0 rgba(255,255,255,0.12);
+    position: relative;
+    overflow: hidden;
+}
+.galaxy-status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: rgba(248, 250, 252, 0.78);
+    margin-bottom: 1rem;
+}
+.galaxy-notch {
+    width: 14px;
+    height: 14px;
+    background: #020617;
+    border-radius: 50%;
+    border: 2px solid #334155;
+}
+.ring-stage {
+    text-align: center;
+    padding: 1.1rem 0.5rem 0.9rem 0.5rem;
+}
+.ring-avatar-wrap {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    margin: 0.5rem auto 1.15rem auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.ring-wave {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid rgba(56, 189, 248, 0.75);
+    animation: pulse-ring 1.45s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+.ring-wave-2 {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid rgba(99, 102, 241, 0.65);
+    animation: pulse-ring 1.45s cubic-bezier(0.215, 0.61, 0.355, 1) 0.55s infinite;
+}
+.ring-avatar {
+    position: relative;
+    z-index: 2;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1428A0, #38BDF8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 800;
+    color: #FFFFFF;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.5);
+}
+.ring-shake { animation: shake-phone 0.9s ease-in-out infinite; }
+.heart-pulse { animation: heartbeat 1.1s ease-in-out infinite; }
+
+.galaxy-caller-name { font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF; margin-top: 0.2rem; }
+.galaxy-sub-pill {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 0.22rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: #BAE6FD;
+    margin-top: 0.35rem;
+}
+.galaxy-context-chip {
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 12px;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.77rem;
+    color: #CBD5E1;
+    margin: 0.9rem 0;
+    text-align: left;
+}
+.galaxy-call-buttons {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-top: 1.15rem;
+}
+.call-btn-red {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: linear-gradient(135deg, #DC2626, #EF4444);
+    display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.45);
+}
+.call-btn-green {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: linear-gradient(135deg, #059669, #10B981);
+    display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.45);
+}
+.ai-takeover-banner {
+    background: linear-gradient(135deg, rgba(20, 40, 160, 0.85), rgba(37, 99, 235, 0.75));
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    border-radius: 16px;
+    padding: 0.9rem 1rem;
+    text-align: left;
+    margin-top: 0.75rem;
+}
+.ai-action-title { font-size: 1.08rem; font-weight: 800; color: #FFFFFF; margin-top: 0.2rem; }
+.ai-action-desc { font-size: 0.78rem; color: #DBEAFE; margin-top: 0.22rem; line-height: 1.4; }
+.chat-bubble {
+    background: #DCFCE7;
+    color: #064E3B;
+    border-radius: 14px 14px 4px 14px;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.8rem;
+    line-height: 1.38;
+    margin-top: 0.75rem;
+    text-align: left;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+}
+.receipt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.55rem;
+    margin-top: 0.65rem;
+}
+.receipt-item {
+    background: var(--secondary-background-color);
+    border: 1px solid var(--prism-border);
+    border-left: 3px solid #10B981;
+    border-radius: 10px;
+    padding: 0.55rem 0.75rem;
+}
+.receipt-col { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #059669; }
+.receipt-id { font-size: 0.78rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; margin-top: 0.15rem; word-break: break-all; }
+
 button[data-baseweb="tab"] {
     font-weight: 600 !important;
-    font-size: 0.9rem !important;
-    padding: 0.6rem 1.05rem !important;
+    font-size: 0.89rem !important;
+    padding: 0.58rem 1rem !important;
 }
 </style>
 """,
@@ -1128,7 +535,7 @@ button[data-baseweb="tab"] {
 
 
 # =============================================================================
-# 7. CONNECTION & SIDEBAR CONFIGURATION
+# 2. CONNECTION & SIDEBAR CONFIGURATION
 # =============================================================================
 
 with st.sidebar:
@@ -1161,6 +568,11 @@ with st.sidebar:
             help="Lower T sharpens preference probabilities; higher T flattens rankings.",
         )
 
+    with st.expander("Perception API Endpoint", expanded=False):
+        st.caption("External Perception Module Endpoint:")
+        st.code("POST http://localhost:8000/predict", language="text")
+        st.caption("Start server: `.venv/bin/uvicorn api:app --port 8000`")
+
     st.divider()
     st.markdown('<div class="prism-section-title">System Diagnostics</div>', unsafe_allow_html=True)
 
@@ -1180,26 +592,28 @@ with st.sidebar:
     else:
         st.warning("LLM Labeler: Offline Heuristic Mode")
 
-    # Quick collection telemetry
+    # Quick collection telemetry using fast count_documents
     try:
         db_stats = client[read_db]
         c_rel = db_stats["Relationship_Memory"].count_documents({})
         c_val = db_stats["Value_Model"].count_documents({"active": {"$ne": False}})
         c_ep = db_stats["Episodic_Memory"].count_documents({})
-        c_hr = sum(len(d.get("rules", [])) for d in db_stats["Hard_Rules"].find({}))
+        c_perc = db_stats["Perception"].count_documents({})
+        c_fb = db_stats["Feedback"].count_documents({})
         st.caption(
-            f"**{read_db} Snapshot**\n\n"
+            f"**{read_db} Live Counts**\n\n"
             f"• Contacts: **{c_rel}**  \n"
             f"• Active Values: **{c_val}**  \n"
-            f"• Episodes: **{c_ep}**  \n"
-            f"• Hard Rules: **{c_hr}**"
+            f"• Episodes: **{c_ep:,}**  \n"
+            f"• Perceptions: **{c_perc}**  \n"
+            f"• Feedback Logs: **{c_fb}**"
         )
     except Exception:
         pass
 
 
-# Load relationships for caller selection
-rel_docs = list(client[read_db]["Relationship_Memory"].find({"$or": [{"user_id": user_id}, {"user_id": None}]}))
+# Load relationships for contact selectors
+rel_docs = list(client[read_db]["Relationship_Memory"].find({"$or": [{"user_id": user_id}, {"user_id": None}]}).sort("person_id", 1))
 rel_by_label: dict[str, dict[str, Any]] = {}
 contact_options: dict[str, str] = {}
 for r in rel_docs:
@@ -1212,7 +626,7 @@ if not contact_options:
     contact_options = {"Rahul — Close Friend (PERSON_001)": "PERSON_001"}
 
 
-# Top Hero Header
+# Top Hero Banner
 llm_pill = (
     f'<span class="prism-hero-pill"><span class="dot-blue"></span>LLM: {esc(OPENROUTER_MODEL)}</span>'
     if OPENROUTER_API_KEY
@@ -1225,7 +639,7 @@ st.markdown(
             <div class="prism-hero-eyebrow">Samsung PRISM</div>
             <h1 class="prism-hero-title">PersonaMemory Control Center</h1>
             <div class="prism-hero-sub">
-                Explainable Memory Retrieval • Action Prediction • Hard-Rule Guardrails &amp; Feedback Loop
+                Live Automatic Situation Handling • Explainable Memory Retrieval • Guardrails &amp; Closed-Loop Learning
             </div>
         </div>
         <div class="prism-pill-row">
@@ -1240,7 +654,207 @@ st.markdown(
 
 
 # =============================================================================
-# 8. SESSION STATE & PRESET SYNCHRONIZATION
+# 3. DEVICE MOCKUP HTML RENDERERS (RINGING / ALERT -> AI HANDLED)
+# =============================================================================
+
+def clean_html(raw_html: str) -> str:
+    """Strip leading indentation and blank lines so Streamlit Markdown never treats HTML as a code block."""
+    return "\n".join(line.strip() for line in raw_html.splitlines() if line.strip())
+
+
+def render_galaxy_alert_html(
+    subtype: str,
+    caller_name: str,
+    caller_role: str,
+    activity: str,
+    event_title: str,
+    ring_num: int,
+    total_rings: int,
+    dnd: bool,
+) -> str:
+    meta = SITUATION_OPTIONS[subtype]
+    initials = "".join(w[0].upper() for w in caller_name.split()[:2]) or "?"
+    act_fmt = activity.replace("_", " ").title()
+    dnd_tag = " • 🌙 DND ON" if dnd else ""
+
+    if subtype == "incoming_call":
+        if ring_num < 2:
+            ring_status_text = (
+                "⏳ Ring 1 — Monitoring only (No AI action on 1st ring)..."
+                if total_rings >= 2
+                else "⏳ Ring 1 — Single call (No AI action will be taken)..."
+            )
+            ring_pill_color = "#FBBF24"
+        else:
+            ring_status_text = f"⚡ Ring {ring_num} reached — PersonaMemory AI taking over!"
+            ring_pill_color = "#34D399"
+        center_block = f"""
+            <div class="ring-avatar-wrap">
+                <div class="ring-wave"></div>
+                <div class="ring-wave-2"></div>
+                <div class="ring-avatar ring-shake">{esc(initials)}</div>
+            </div>
+            <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#38BDF8;">
+                Incoming Call • Ring {ring_num} of {total_rings}
+            </div>
+            <div class="galaxy-caller-name">{esc(caller_name)}</div>
+            <div class="galaxy-sub-pill">{esc(caller_role.replace('_', ' ').title())} • Call Freq: {total_rings}</div>
+            <div class="galaxy-context-chip">
+                <strong>Current User State:</strong> {esc(act_fmt)}{dnd_tag}<br/>
+                <strong>Active Event:</strong> {esc(event_title)}<br/>
+                <span style="color:{ring_pill_color};">{ring_status_text}</span>
+            </div>
+            <div class="galaxy-call-buttons">
+                <div class="call-btn-red">📵</div>
+                <div style="font-size:0.72rem; color:#94A3B8; font-weight:600;">{"AI ACTING<br/>AT RING 2" if total_rings >= 2 else "MONITORING<br/>RING 1 ONLY"}</div>
+                <div class="call-btn-green">📞</div>
+            </div>
+        """
+    elif subtype == "stress_spike":
+        center_block = f"""
+            <div class="ring-avatar-wrap">
+                <div class="ring-wave" style="border-color:rgba(244,63,94,0.8);"></div>
+                <div class="ring-wave-2" style="border-color:rgba(251,113,133,0.65);"></div>
+                <div class="ring-avatar heart-pulse" style="background:linear-gradient(135deg,#BE123C,#FB7185);">❤️</div>
+            </div>
+            <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#FDA4AF;">
+                Galaxy Watch • Stress Spike Alert
+            </div>
+            <div class="galaxy-caller-name">114 BPM • High Stress</div>
+            <div class="galaxy-sub-pill">Sustained 15 mins • Wearable Sensor</div>
+            <div class="galaxy-context-chip">
+                <strong>Current User State:</strong> {esc(act_fmt)}{dnd_tag}<br/>
+                <strong>Active Event:</strong> {esc(event_title)}<br/>
+                <span style="color:#FDA4AF;">⏳ PersonaMemory AI appraising wellness action...</span>
+            </div>
+        """
+    else:
+        center_block = f"""
+            <div class="ring-avatar-wrap">
+                <div class="ring-wave" style="border-color:{meta['accent']};"></div>
+                <div class="ring-avatar" style="background:linear-gradient(135deg,#1428A0,{meta['accent']});">{meta['icon']}</div>
+            </div>
+            <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#93C5FD;">
+                {esc(meta['alert_title'])}
+            </div>
+            <div class="galaxy-caller-name">{esc(caller_name)}</div>
+            <div class="galaxy-sub-pill">{esc(caller_role.replace('_', ' ').title())} • {esc(meta['label'])}</div>
+            <div class="galaxy-context-chip">
+                <strong>Current User State:</strong> {esc(act_fmt)}{dnd_tag}<br/>
+                <strong>Active Event:</strong> {esc(event_title)}<br/>
+                <span style="color:#93C5FD;">⏳ PersonaMemory AI analyzing memory &amp; guardrails...</span>
+            </div>
+        """
+
+    return clean_html(f"""
+    <div class="galaxy-shell">
+        <div class="galaxy-status-bar">
+            <span>Galaxy S25 • 5G</span>
+            <div class="galaxy-notch"></div>
+            <span>🔋 88%</span>
+        </div>
+        <div class="ring-stage">
+            {center_block}
+        </div>
+    </div>
+    """)
+
+
+def render_galaxy_no_action_html(result: dict[str, Any], snapshot: dict[str, Any]) -> str:
+    caller_name = result["caller_name"]
+    caller_role = result["caller_role"]
+    act_fmt = str(snapshot.get("activity", "unknown")).replace("_", " ").title()
+    call_freq = int(snapshot.get("call_frequency", 1))
+    return clean_html(f"""
+    <div class="galaxy-shell">
+        <div class="galaxy-status-bar">
+            <span>Galaxy S25 • PersonaMemory AI</span>
+            <div class="galaxy-notch"></div>
+            <span>Standby</span>
+        </div>
+        <div class="ring-stage" style="padding-top:0.5rem;">
+            <div style="display:inline-flex; align-items:center; gap:0.4rem; background:rgba(245,158,11,0.18); border:1px solid rgba(251,191,36,0.45); color:#FDE68A; padding:0.28rem 0.78rem; border-radius:999px; font-size:0.73rem; font-weight:700; margin-bottom:0.7rem;">
+                ⏸ NO AI ACTION TAKEN (1st RING)
+            </div>
+            <div class="galaxy-caller-name" style="font-size:1.22rem;">📞 {esc(caller_name)}</div>
+            <div class="galaxy-sub-pill">{esc(caller_role.replace('_', ' ').title())} • Call Frequency: {call_freq}</div>
+            <div class="ai-takeover-banner" style="background:linear-gradient(135deg, rgba(51,65,85,0.85), rgba(30,41,59,0.9)); border-color:rgba(251,191,36,0.4);">
+                <div style="font-size:0.68rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#FDE68A;">
+                    Frequency Policy Active (Threshold: 2 Rings)
+                </div>
+                <div class="ai-action-title">No Autonomous Action</div>
+                <div class="ai-action-desc">
+                    Only <strong>1 ring/call</strong> detected while <strong>{esc(act_fmt)}</strong>.
+                    PersonaMemory logged the Perception and will take action automatically if a <strong>2nd call/ring</strong> arrives.
+                </div>
+            </div>
+        </div>
+    </div>
+    """)
+
+
+def render_galaxy_handled_html(result: dict[str, Any], snapshot: dict[str, Any]) -> str:
+    subtype = str(snapshot.get("subtype", "incoming_call"))
+    meta = SITUATION_OPTIONS.get(subtype, SITUATION_OPTIONS["incoming_call"])
+    top = result["top_action"]
+    pred = result["prediction"]
+    fb = result["feedback_doc"]
+    caller_name = result["caller_name"] if snapshot.get("caller_id") else "Wearable Telemetry"
+    caller_role = result["caller_role"] if snapshot.get("caller_id") else "Galaxy Watch"
+    act_fmt = str(snapshot.get("activity", "unknown")).replace("_", " ").title()
+    final_draft = (fb.get("user_response") or {}).get("final_draft")
+    conf_pct = pred["confidence"] * 100
+    prob_pct = top["preference_score"] * 100
+
+    draft_html = ""
+    if final_draft:
+        draft_html = f"""
+        <div class="chat-bubble">
+            <div style="font-size:0.68rem; font-weight:700; text-transform:uppercase; color:#047857; margin-bottom:0.2rem;">
+                WhatsApp Message • {esc(fb['user_response']['type'].title())}
+            </div>
+            "{esc(final_draft)}"
+        </div>
+        """
+
+    guardrail_line = ""
+    if top.get("needs_confirmation"):
+        guardrail_line = f'<div style="font-size:0.72rem; color:#FDE68A; margin-top:0.35rem;">🔒 Guardrail {esc(top.get("confirmation_rule"))} logged</div>'
+    elif top["action_type"] == "flag_for_user":
+        guardrail_line = '<div style="font-size:0.72rem; color:#FCA5A5; margin-top:0.35rem;">🛡️ HR_004 Financial Guardrail Active</div>'
+
+    return clean_html(f"""
+    <div class="galaxy-shell">
+        <div class="galaxy-status-bar">
+            <span>Galaxy S25 • PersonaMemory AI</span>
+            <div class="galaxy-notch"></div>
+            <span>✓ Handled</span>
+        </div>
+        <div class="ring-stage" style="padding-top:0.4rem;">
+            <div style="display:inline-flex; align-items:center; gap:0.4rem; background:rgba(16,185,129,0.18); border:1px solid rgba(52,211,153,0.45); color:#6EE7B7; padding:0.28rem 0.78rem; border-radius:999px; font-size:0.73rem; font-weight:700; margin-bottom:0.65rem;">
+                ✓ AUTOMATICALLY HANDLED BY AI
+            </div>
+            <div class="galaxy-caller-name" style="font-size:1.18rem;">{meta['icon']} {esc(caller_name)}</div>
+            <div class="galaxy-sub-pill">{esc(caller_role.replace('_', ' ').title())} • {esc(act_fmt)}</div>
+            <div class="ai-takeover-banner">
+                <div style="font-size:0.68rem; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#93C5FD;">
+                    Action Taken (#1 Ranked • {prob_pct:.1f}%)
+                </div>
+                <div class="ai-action-title">{esc(top['label'])}</div>
+                <div class="ai-action-desc">{esc(top['description'])}</div>
+                <div style="font-size:0.72rem; color:#BFDBFE; margin-top:0.4rem;">
+                    Action ID: <code>{esc(top['action_id'])}</code> • Confidence: <strong>{conf_pct:.1f}%</strong>
+                </div>
+                {guardrail_line}
+            </div>
+            {draft_html}
+        </div>
+    </div>
+    """)
+
+
+# =============================================================================
+# 4. SESSION STATE & PRESET SYNC
 # =============================================================================
 
 def _find_contact_label_by_role(preferred_role: str) -> str:
@@ -1272,11 +886,12 @@ if "preset_selector" not in st.session_state:
 
 
 # =============================================================================
-# 9. MAIN NAVIGATION TABS
+# 5. MAIN NAVIGATION TABS
 # =============================================================================
 
-tab_predict, tab_explain, tab_explorer, tab_eval = st.tabs([
-    "Decision & Feedback Studio",
+tab_auto, tab_predict, tab_explain, tab_explorer, tab_eval = st.tabs([
+    "Live Autopilot Simulator",
+    "Manual Prediction Studio",
     "Explainability & Scoring",
     "PersonaMemory Explorer",
     "Evaluation & System Logs",
@@ -1284,7 +899,343 @@ tab_predict, tab_explain, tab_explorer, tab_eval = st.tabs([
 
 
 # =============================================================================
-# TAB 1: DECISION & FEEDBACK STUDIO
+# TAB 1: LIVE AUTOPILOT SIMULATOR (RINGING -> AUTO PERCEPTION -> PREDICTION -> FEEDBACK -> EPISODIC)
+# =============================================================================
+
+with tab_auto:
+    auto_left, auto_right = st.columns([1.08, 1.32], gap="large")
+
+    with auto_left:
+        st.markdown('<div class="prism-section-title">1. Trigger Live Situation</div>', unsafe_allow_html=True)
+
+        auto_subtype = st.selectbox(
+            "Situation Type",
+            options=list(SITUATION_OPTIONS.keys()),
+            format_func=lambda k: f"{SITUATION_OPTIONS[k]['icon']} {SITUATION_OPTIONS[k]['label']}",
+            key="auto_subtype",
+        )
+        sub_meta = SITUATION_OPTIONS[auto_subtype]
+
+        auto_activity = st.selectbox(
+            "What is the user doing right now?",
+            options=USER_ACTIVITIES,
+            index=USER_ACTIVITIES.index(sub_meta["default_activity"]),
+            format_func=lambda a: a.replace("_", " ").title(),
+            key="auto_activity",
+        )
+
+        contact_labels = list(contact_options.keys())
+        if auto_subtype == "stress_spike":
+            auto_contact_label = st.selectbox(
+                "Involved Contact (Optional for Wearable Stress)",
+                options=["None (Pure Wearable Alert)"] + contact_labels,
+                key="auto_contact_stress",
+            )
+            auto_caller_id = None if auto_contact_label.startswith("None") else contact_options[auto_contact_label]
+            auto_caller_doc = None if auto_caller_id is None else rel_by_label.get(auto_contact_label)
+        else:
+            auto_contact_label = st.selectbox(
+                "Who is contacting / involved?",
+                options=contact_labels,
+                key="auto_contact",
+            )
+            auto_caller_id = contact_options[auto_contact_label]
+            auto_caller_doc = rel_by_label.get(auto_contact_label)
+
+        # Compact Caller Preview Card
+        if auto_caller_doc:
+            _, ac_name, ac_role = rel_identity(auto_caller_doc)
+            sc = auto_caller_doc.get("scores", {})
+            c_cl = float(sc.get("closeness", {}).get("value", 0.0))
+            c_tr = float(sc.get("trust", {}).get("value", 0.0))
+            c_im = float(sc.get("importance", {}).get("value", 0.0))
+            st.markdown(
+                f"""
+                <div class="prism-card" style="padding:0.8rem 0.95rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+                        <div><strong>{esc(ac_name)}</strong> <span class="badge badge-blue" style="margin-left:0.35rem;">{esc(ac_role)}</span></div>
+                        <span class="mono" style="font-size:0.72rem; opacity:0.7;">{esc(auto_caller_id)}</span>
+                    </div>
+                    <div class="meter-row"><span class="meter-label">Closeness</span><div class="meter-bar"><div class="meter-fill" style="width:{int(c_cl*100)}%;"></div></div><span class="meter-val">{c_cl:.2f}</span></div>
+                    <div class="meter-row"><span class="meter-label">Trust</span><div class="meter-bar"><div class="meter-fill" style="width:{int(c_tr*100)}%; background:#059669;"></div></div><span class="meter-val">{c_tr:.2f}</span></div>
+                    <div class="meter-row"><span class="meter-label">Importance</span><div class="meter-bar"><div class="meter-fill" style="width:{int(c_im*100)}%; background:#6366F1;"></div></div><span class="meter-val">{c_im:.2f}</span></div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            ac_name, ac_role = "Galaxy Watch Sensor", "wearable"
+
+        with st.container(border=True):
+            st.caption("Live Sensor & Autopilot Settings")
+            ac1, ac2 = st.columns(2)
+            with ac1:
+                auto_urgency = st.selectbox("Urgency", ["low", "medium", "high"], index=1, key="auto_urgency")
+                auto_stress = st.selectbox(
+                    "Stress Level",
+                    ["low", "medium", "high"],
+                    index=2 if auto_subtype == "stress_spike" else 1,
+                    key="auto_stress",
+                )
+            with ac2:
+                auto_location = st.text_input("Location", value="office", key="auto_location")
+                auto_dnd = st.toggle(
+                    "Do Not Disturb (DND)",
+                    value=auto_activity in {"in_meeting", "deep_work", "coding_session", "in_exam", "sleeping"},
+                    key="auto_dnd",
+                )
+            auto_event = st.text_input("Active Event / Context", value=sub_meta["default_event"], key="auto_event")
+            if auto_subtype == "incoming_call":
+                call_frequency = st.slider(
+                    "Call Frequency (Number of Rings / Calls)",
+                    min_value=1,
+                    max_value=5,
+                    value=2,
+                    help="1 ring = No AI action (monitoring only). 2+ rings = AI automatically takes action at the 2nd ring.",
+                    key="auto_call_frequency",
+                )
+                if call_frequency == 1:
+                    st.caption("⏸ **Call Frequency = 1:** Phone rings once; **no AI action** will be taken.")
+                else:
+                    st.caption(f"⚡ **Call Frequency = {call_frequency}:** Ring 1 monitors → **AI automatically handles at Ring 2**.")
+            else:
+                call_frequency = 1
+
+            animate_rings = st.toggle(
+                "Animate Live Ring / Alert Screen",
+                value=True,
+                help="Turn off for instant execution without the live ringing animation.",
+                key="auto_animate_rings",
+            )
+
+        trigger_btn_label = f"{sub_meta['icon']} Trigger {sub_meta['label']}" + (
+            f" (Freq: {call_frequency})" if auto_subtype == "incoming_call" else " (Auto-Handle)"
+        )
+        trigger_clicked = st.button(trigger_btn_label, type="primary", width="stretch")
+
+    with auto_right:
+        st.markdown('<div class="prism-section-title">2. Live Device Screen & Automatic MongoDB Pipeline</div>', unsafe_allow_html=True)
+        device_slot = st.empty()
+
+        # Optional 1-click escalation from Ring 1 -> Ring 2
+        escalate_clicked = st.session_state.pop("_trigger_second_ring", False)
+
+        if trigger_clicked or escalate_clicked:
+            effective_freq = 2 if escalate_clicked else call_frequency
+            # Build unique human-readable situation_id (matches user example sit_<name>_<hex>)
+            slug = "".join(ch for ch in ac_name.lower() if ch.isalnum())[:12] or "user"
+            sit_id = f"sit_{slug}_{uuid.uuid4().hex[:6]}"
+
+            auto_snapshot = {
+                "situation_id": sit_id,
+                "user_id": user_id,
+                "subtype": auto_subtype,
+                "caller_id": auto_caller_id,
+                "call_frequency": effective_freq if auto_subtype == "incoming_call" else None,
+                "event_title": auto_event,
+                "activity": auto_activity,
+                "stress": auto_stress,
+                "dnd": auto_dnd,
+                "location": auto_location,
+                "urgency": auto_urgency,
+                "data_quality": "good",
+                "perception_confidence": 0.94,
+            }
+
+            if animate_rings:
+                anim_rings = min(effective_freq, 2) if auto_subtype == "incoming_call" else 1
+                for ring_i in range(1, anim_rings + 1):
+                    device_slot.markdown(
+                        render_galaxy_alert_html(
+                            auto_subtype,
+                            ac_name,
+                            ac_role,
+                            auto_activity,
+                            auto_event,
+                            ring_num=ring_i,
+                            total_rings=effective_freq if auto_subtype == "incoming_call" else 1,
+                            dnd=auto_dnd,
+                        ),
+                        unsafe_allow_html=True,
+                    )
+                    time.sleep(1.6)
+
+            spinner_msg = (
+                "Logging 1st ring Perception (no AI action yet)..."
+                if (auto_subtype == "incoming_call" and effective_freq < 2)
+                else "Ring 2 reached! Storing Perception → Prediction → Feedback → Episodic Memory..."
+            )
+            with st.spinner(spinner_msg):
+                auto_res = run_automatic_pipeline(
+                    client=client,
+                    db_name=write_db,
+                    snapshot=auto_snapshot,
+                    temperature=temperature,
+                    rating=4,
+                    comment=None,
+                )
+
+            st.session_state["auto_last_result"] = auto_res
+            st.session_state["auto_last_snapshot"] = auto_snapshot
+            if auto_res.get("handled") and auto_res.get("prediction"):
+                st.session_state["last_snapshot"] = auto_snapshot
+                st.session_state["last_prediction"] = auto_res["prediction"]
+
+        if "auto_last_result" not in st.session_state:
+            device_slot.markdown(
+                render_galaxy_alert_html(
+                    auto_subtype,
+                    ac_name,
+                    ac_role,
+                    auto_activity,
+                    auto_event,
+                    ring_num=1,
+                    total_rings=call_frequency if auto_subtype == "incoming_call" else 1,
+                    dnd=auto_dnd,
+                ),
+                unsafe_allow_html=True,
+            )
+            st.info(
+                "Select a **Situation Type**, **Current Activity**, and **Contact** on the left. "
+                "For **Incoming Call**, set **Call Frequency = 1** to see *No Action*, or **≥ 2** for AI to automatically act on the **2nd ring**."
+            )
+        else:
+            res = st.session_state["auto_last_result"]
+            snap = st.session_state["auto_last_snapshot"]
+
+            if not res.get("handled", True):
+                device_slot.markdown(render_galaxy_no_action_html(res, snap), unsafe_allow_html=True)
+                st.warning(
+                    f"**No Action Taken (Call Frequency = {res.get('call_frequency', 1)}):** "
+                    f"Perception `{res['situation_id']}` was logged in `{write_db}.Perception`, "
+                    "and PersonaMemory is waiting for a **2nd ring/call** before intervening."
+                )
+                if st.button("📞 Simulate 2nd Ring Now (Trigger AI Action)", type="primary", width="stretch"):
+                    st.session_state["_trigger_second_ring"] = True
+                    st.rerun()
+                with st.expander("Inspect Logged Perception Document", expanded=False):
+                    st.json(res["perception_doc"])
+            else:
+                device_slot.markdown(render_galaxy_handled_html(res, snap), unsafe_allow_html=True)
+
+                # Live MongoDB Auto-Sync Receipt
+                st.markdown(
+                    f"""
+                    <div class="receipt-grid">
+                        <div class="receipt-item">
+                            <div class="receipt-col">1. {esc(write_db)}.Perception ✓</div>
+                            <div class="receipt-id">{esc(res['situation_id'])}</div>
+                        </div>
+                        <div class="receipt-item">
+                            <div class="receipt-col">2. PredictionLog.Prediction_Log ✓</div>
+                            <div class="receipt-id">{esc(res['prediction_id'])}</div>
+                        </div>
+                        <div class="receipt-item">
+                            <div class="receipt-col">3. {esc(write_db)}.Feedback ✓</div>
+                            <div class="receipt-id">{esc(res['feedback_id'])}</div>
+                        </div>
+                        <div class="receipt-item">
+                            <div class="receipt-col">4. {esc(write_db)}.Episodic_Memory ✓</div>
+                            <div class="receipt-id">{esc(res['episode_id'])}</div>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                # Live Relationship_Memory (EMA) & Value_Model Updates Panel
+                mem_u = res.get("memory_updates") or {}
+                rel_new = mem_u.get("updated_relationship_scores")
+                rel_old = mem_u.get("previous_relationship_scores") or {}
+                upd_vals = mem_u.get("updated_values") or []
+
+                if rel_new or upd_vals:
+                    st.write("")
+                    with st.expander(
+                        f"Live Memory Learning Updates (Relationship EMA + {len(upd_vals)} Value Rule{'s' if len(upd_vals) != 1 else ''})",
+                        expanded=True,
+                    ):
+                        if rel_new:
+                            st.caption("Relationship_Memory updated via EMA (`0.8 * old + 0.2 * episode_signal`) & logged to `score_history`:")
+                            rc1, rc2, rc3 = st.columns(3)
+                            for col_obj, metric in zip([rc1, rc2, rc3], ["closeness", "trust", "importance"]):
+                                nv = rel_new[metric]
+                                ov = rel_old.get(metric)
+                                delta = f"{nv - float(ov):+.4f}" if ov is not None else None
+                                col_obj.metric(metric.title(), f"{nv:.4f}", delta=delta)
+                        if upd_vals:
+                            st.caption("Value_Model rules attributed & recalculated (Confidence, Priority Weight, Effective Priority, Reliability):")
+                            val_rows = [
+                                {
+                                    "Value ID": uv["value_id"],
+                                    "Rule": uv["value_name"],
+                                    "Impact": "✓ supports" if uv["impact"] == "supports" else "✗ contradicts",
+                                    "S / K": f"{uv['S']} / {uv['K']}",
+                                    "Confidence": f"{uv['old_confidence']:.2f} → {uv['new_confidence']:.2f}",
+                                    "Priority W": f"{uv['old_priority_weight']:.3f} → {uv['new_priority_weight']:.3f}",
+                                    "Eff. Priority": f"{uv['effective_priority']:.3f}",
+                                    "Status": uv["status"],
+                                }
+                                for uv in upd_vals
+                            ]
+                            st.dataframe(pd.DataFrame(val_rows), width="stretch", hide_index=True)
+
+                # Ranked Candidates Summary
+                st.write("")
+                with st.expander("View All Ranked Actions & Optional Feedback Adjustment", expanded=False):
+                    rec_rows = [
+                        {
+                            "Rank": r["rank"],
+                            "Action ID": r["action_id"],
+                            "Action": r["label"],
+                            "Probability": f"{r['preference_score']:.1%}",
+                            "Episodic E(a)": r["episodic_score"],
+                            "Selected": "✓ Auto" if r["rank"] == 1 else "",
+                        }
+                        for r in res["prediction"]["recommendations"]
+                    ]
+                    st.dataframe(pd.DataFrame(rec_rows), width="stretch", hide_index=True)
+
+                    st.caption("Optionally adjust rating, comment, or draft message (updates both `Feedback` and `Episodic_Memory` in place):")
+                    adj_c1, adj_c2 = st.columns([1, 2])
+                    with adj_c1:
+                        new_rating = st.slider("Rating (1–5)", 1, 5, int(res["feedback_doc"].get("rating") or 4), key=f"adj_rate_{res['feedback_id']}")
+                    with adj_c2:
+                        new_comment = st.text_input("Comment", value=res["feedback_doc"].get("comment") or "", placeholder="e.g., Good, Rahul knew I was busy", key=f"adj_comm_{res['feedback_id']}")
+                    cur_draft = (res["feedback_doc"].get("user_response") or {}).get("final_draft")
+                    edited_draft = None
+                    if cur_draft is not None:
+                        edited_draft = st.text_area("Modify Draft Message", value=cur_draft, height=70, key=f"adj_draft_{res['feedback_id']}")
+                    if st.button("Update Stored Feedback & Episode", width="stretch", key=f"adj_btn_{res['feedback_id']}"):
+                        updated = revise_autopilot_feedback(
+                            client=client,
+                            db_name=write_db,
+                            feedback_id=res["feedback_id"],
+                            episode_id=res["episode_id"],
+                            prediction_id=res["prediction_id"],
+                            rating=new_rating,
+                            comment=new_comment,
+                            modified_draft=edited_draft if (cur_draft is not None and edited_draft != cur_draft) else None,
+                        )
+                        res["feedback_doc"] = updated["feedback_doc"]
+                        res["episodic_doc"] = updated["episodic_doc"]
+                        if updated.get("memory_updates"):
+                            res["memory_updates"] = updated["memory_updates"]
+                        st.session_state["auto_last_result"] = res
+                        st.success("Updated `Feedback`, `Episodic_Memory`, `Relationship_Memory`, `Value_Model`, and `Prediction_Log` in MongoDB!")
+
+                with st.expander("Inspect Saved MongoDB Documents (Perception / Feedback / Episodic_Memory)", expanded=False):
+                    doc_t1, doc_t2, doc_t3 = st.tabs(["Perception", "Feedback", "Episodic_Memory"])
+                    with doc_t1:
+                        st.json(res["perception_doc"])
+                    with doc_t2:
+                        st.json(res["feedback_doc"])
+                    with doc_t3:
+                        st.json(res["episodic_doc"])
+
+
+# =============================================================================
+# TAB 2: MANUAL PREDICTION STUDIO
 # =============================================================================
 
 with tab_predict:
@@ -1293,6 +1244,45 @@ with tab_predict:
     with col_in:
         st.markdown('<div class="prism-section-title">1. Situation Snapshot Builder</div>', unsafe_allow_html=True)
 
+        with st.expander("Import from Perception Endpoint / Raw JSON", expanded=False):
+            ep_c1, ep_c2 = st.columns(2)
+            with ep_c1:
+                if st.button("Load Latest API Perception", width="stretch"):
+                    latest_api = client["PredictionLog"]["Prediction_Log"].find_one(
+                        {"source": "api_endpoint"},
+                        sort=[("logged_at", -1)],
+                    )
+                    if latest_api:
+                        norm = latest_api.get("normalized_snapshot") or normalize_perception_snapshot(latest_api.get("snapshot", {}))
+                        memory = fetch_memory(client, read_db, norm.get("user_id", user_id), norm)
+                        pred = predict_actions(norm, memory, temperature=temperature)
+                        st.session_state["last_snapshot"] = norm
+                        st.session_state["last_prediction"] = pred
+                        st.session_state.pop("last_feedback_result", None)
+                        st.success(f"Loaded incoming perception `{norm.get('situation_id')}` from API log.")
+                    else:
+                        st.info("No `api_endpoint` predictions logged yet. Send a POST request to `/predict` first.")
+            with ep_c2:
+                st.caption("Paste Perception JSON below to normalize & predict directly:")
+
+            raw_perc_text = st.text_area(
+                "Raw Perception JSON",
+                height=100,
+                placeholder='{"situation_id": "SIT_999", "caller_id": "PERSON_001", "activity": "in_meeting", "stress": "high", "dnd": true, "urgency": "low"}',
+                key="raw_perception_input",
+            )
+            if st.button("Normalize JSON & Run Prediction", width="stretch"):
+                try:
+                    raw_obj = json.loads(raw_perc_text)
+                    norm = normalize_perception_snapshot(raw_obj, default_user_id=user_id)
+                    memory = fetch_memory(client, read_db, norm["user_id"], norm)
+                    pred = predict_actions(norm, memory, temperature=temperature)
+                    st.session_state["last_snapshot"] = norm
+                    st.session_state["last_prediction"] = pred
+                    st.session_state.pop("last_feedback_result", None)
+                except Exception as exc:
+                    st.error(f"Invalid Perception JSON: {exc}")
+
         preset = st.selectbox(
             "Scenario Preset",
             options=["Friend Calling During Meeting", "Urgent Parent Call", "Professor Call During Deep Work", "Missing Context (HR_009 Refusal Test)", "Custom"],
@@ -1300,61 +1290,19 @@ with tab_predict:
             on_change=apply_preset_callback,
         )
 
+        manual_subtype = st.selectbox(
+            "Situation Subtype",
+            options=list(CANDIDATE_ACTIONS_BY_SUBTYPE.keys()),
+            format_func=lambda k: SITUATION_OPTIONS[k]["label"],
+            key="manual_subtype",
+        )
+
         selected_contact_label = st.selectbox(
-            "Incoming Caller",
+            "Incoming Caller / Contact",
             options=list(contact_options.keys()),
             key="snap_caller",
         )
         caller_id = contact_options[selected_contact_label]
-
-        # Live Caller Profile Card
-        caller_doc = rel_by_label.get(selected_contact_label)
-        if caller_doc:
-            _, c_name, c_role = rel_identity(caller_doc)
-            scores = caller_doc.get("scores", {})
-            c_close = float(scores.get("closeness", {}).get("value", 0.0))
-            c_trust = float(scores.get("trust", {}).get("value", 0.0))
-            c_imp = float(scores.get("importance", {}).get("value", 0.0))
-            channels = ", ".join(caller_doc.get("communication_preferences", {}).get("preferred_channels", []) or ["—"])
-            tension_flag = caller_doc.get("tie_state", {}).get("recent_tension", False)
-            tension_badge = (
-                '<span class="badge badge-refused">Recent Tension</span>'
-                if tension_flag
-                else '<span class="badge badge-predicted">Active Positive</span>'
-            )
-
-            st.markdown(
-                f"""
-                <div class="prism-card" style="padding:0.9rem 1rem; margin-top:0.35rem;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
-                        <div>
-                            <span style="font-weight:700; font-size:0.95rem;">{esc(c_name)}</span>
-                            <span class="badge badge-blue" style="margin-left:0.4rem;">{esc(c_role)}</span>
-                        </div>
-                        {tension_badge}
-                    </div>
-                    <div class="meter-row">
-                        <span class="meter-label">Closeness</span>
-                        <div class="meter-bar"><div class="meter-fill" style="width:{int(c_close*100)}%;"></div></div>
-                        <span class="meter-val">{c_close:.2f}</span>
-                    </div>
-                    <div class="meter-row">
-                        <span class="meter-label">Trust</span>
-                        <div class="meter-bar"><div class="meter-fill" style="width:{int(c_trust*100)}%; background:#059669;"></div></div>
-                        <span class="meter-val">{c_trust:.2f}</span>
-                    </div>
-                    <div class="meter-row">
-                        <span class="meter-label">Importance</span>
-                        <div class="meter-bar"><div class="meter-fill" style="width:{int(c_imp*100)}%; background:#6366F1;"></div></div>
-                        <span class="meter-val">{c_imp:.2f}</span>
-                    </div>
-                    <div style="font-size:0.75rem; opacity:0.75; margin-top:0.4rem;">
-                        Preferred channels: <strong>{esc(channels)}</strong>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
 
         with st.container(border=True):
             st.caption("Device, Calendar & Wearable Signals")
@@ -1362,25 +1310,13 @@ with tab_predict:
             with c1:
                 activity = st.selectbox(
                     "Activity",
-                    ["in_meeting", "deep_work", "commuting", "free", "unknown"],
+                    ["in_meeting", "deep_work", "commuting", "free", "coding_session", "studying", "gym_workout", "unknown"],
                     key="snap_activity",
                 )
-                stress = st.selectbox(
-                    "Stress Indicator",
-                    ["low", "medium", "high", "unknown"],
-                    key="snap_stress",
-                )
-                data_quality = st.selectbox(
-                    "Sensor Data Quality",
-                    ["good", "medium", "poor"],
-                    key="snap_quality",
-                )
+                stress = st.selectbox("Stress Indicator", ["low", "medium", "high", "unknown"], key="snap_stress")
+                data_quality = st.selectbox("Sensor Data Quality", ["good", "medium", "poor"], key="snap_quality")
             with c2:
-                urgency = st.selectbox(
-                    "Call Urgency",
-                    ["low", "medium", "high", "unknown"],
-                    key="snap_urgency",
-                )
+                urgency = st.selectbox("Urgency", ["low", "medium", "high", "unknown"], key="snap_urgency")
                 location = st.text_input("Location", key="snap_location")
                 dnd = st.toggle("Do Not Disturb (DND)", key="snap_dnd")
 
@@ -1390,7 +1326,7 @@ with tab_predict:
         snapshot = {
             "situation_id": f"SIT_{uuid.uuid4().hex[:6].upper()}",
             "user_id": user_id,
-            "subtype": "incoming_call",
+            "subtype": manual_subtype,
             "caller_id": caller_id,
             "event_title": event_title,
             "activity": activity,
@@ -1417,17 +1353,11 @@ with tab_predict:
             st.markdown(
                 """
                 <div class="prism-card">
-                    <div style="font-size:1.05rem; font-weight:700; margin-bottom:0.4rem;">Ready to Appraise Situation</div>
-                    <p style="font-size:0.88rem; opacity:0.82; margin-bottom:0.85rem;">
-                        Configure a scenario on the left and select <strong>Run Prediction</strong> to execute the
-                        full Samsung PRISM pipeline:
+                    <div style="font-size:1.02rem; font-weight:700; margin-bottom:0.35rem;">Ready to Appraise Situation</div>
+                    <p style="font-size:0.86rem; opacity:0.82; margin:0;">
+                        Configure a scenario on the left and select <strong>Run Prediction</strong> (or trigger a live scenario
+                        in the <strong>Live Autopilot Simulator</strong> tab).
                     </p>
-                    <ol style="font-size:0.84rem; opacity:0.85; padding-left:1.2rem; margin:0;">
-                        <li>Retrieve relevant <strong>Episodic</strong>, <strong>Relationship</strong>, and <strong>Value</strong> memories from MongoDB Atlas.</li>
-                        <li>Enforce non-negotiable <strong>Hard Rules</strong> (bans &amp; confirmation gates).</li>
-                        <li>Label snapshot &amp; memory evidence, then compute decayed <strong>E(a)</strong> and Softmax <strong>P(a)</strong>.</li>
-                        <li>Evaluate <strong>HR_009 Transparency Gate</strong> before returning ranked recommendations.</li>
-                    </ol>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -1438,7 +1368,6 @@ with tab_predict:
             is_predicted = pred["status"] == "predicted"
             top_act = pred["top_predicted_action"]
 
-            # Hero Status Strip
             status_badge = (
                 '<span class="badge badge-predicted">PREDICTED</span>'
                 if is_predicted
@@ -1464,7 +1393,7 @@ with tab_predict:
                     f"""
                     <div class="kpi-card">
                         <div class="kpi-label">Top Recommended Action</div>
-                        <div class="kpi-value" style="font-size:1.12rem; color:#1428A0;">{esc(top_label)}</div>
+                        <div class="kpi-value" style="font-size:1.08rem; color:#1428A0;">{esc(top_label)}</div>
                         <div class="kpi-sub mono">{esc(top_act['action_type']) if top_act else 'hr_009_abstain'}</div>
                     </div>
                     """,
@@ -1486,18 +1415,12 @@ with tab_predict:
                 )
 
             st.write("")
-
             if not is_predicted:
                 reasons_fmt = ", ".join(r.replace("_", " ") for r in pred["refusal_reasons"])
-                st.warning(
-                    f"**HR_009 Transparency Gate Triggered:** Prediction abstained to avoid unsafe guesswork. "
-                    f"**Triggered rules:** {reasons_fmt}."
-                )
-
+                st.warning(f"**HR_009 Transparency Gate Triggered:** {reasons_fmt}.")
             if pred["blocked_actions"]:
                 st.error(f"**Hard-Rule Banned Actions:** {pred['blocked_actions']}")
 
-            # Altair Horizontal Bar Chart
             rec_df = pd.DataFrame(pred["recommendations"])
             rec_df["pct_label"] = rec_df["preference_score"].map(lambda x: f"{x:.1%}")
             rec_df["tier"] = rec_df["rank"].map(lambda r: "Top Ranked" if r == 1 else "Alternative")
@@ -1505,26 +1428,14 @@ with tab_predict:
             base = alt.Chart(rec_df).encode(
                 y=alt.Y("label:N", sort=rec_df["label"].tolist(), title=None),
                 x=alt.X("preference_score:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%", title="Preference Probability P(a)")),
-                tooltip=[
-                    alt.Tooltip("rank:O", title="Rank"),
-                    alt.Tooltip("label:N", title="Action"),
-                    alt.Tooltip("preference_score:Q", title="Probability", format=".2%"),
-                    alt.Tooltip("raw_score:Q", title="Raw Score S(a)", format=".3f"),
-                    alt.Tooltip("episodic_score:Q", title="Episodic E(a)", format=".3f"),
-                ],
+                tooltip=["rank", "label", alt.Tooltip("preference_score:Q", format=".2%"), "raw_score", "episodic_score"],
             )
-            bars = base.mark_bar(cornerRadiusEnd=6, height=24).encode(
-                color=alt.Color(
-                    "tier:N",
-                    scale=alt.Scale(domain=["Top Ranked", "Alternative"], range=["#1428A0", "#94A3B8"]),
-                    legend=None,
-                )
+            bars = base.mark_bar(cornerRadiusEnd=6, height=22).encode(
+                color=alt.Color("tier:N", scale=alt.Scale(domain=["Top Ranked", "Alternative"], range=["#1428A0", "#94A3B8"]), legend=None)
             )
             labels = base.mark_text(align="left", dx=6, fontWeight="bold", fontSize=12).encode(text="pct_label:N")
-            chart = (bars + labels).properties(height=180).configure_view(strokeWidth=0)
-            st.altair_chart(chart, width="stretch")
+            st.altair_chart((bars + labels).properties(height=180).configure_view(strokeWidth=0), width="stretch")
 
-            # Ranked Action Cards
             for rec in pred["recommendations"]:
                 is_top = rec["rank"] == 1
                 card_cls = "rec-card rec-card-top" if is_top else "rec-card"
@@ -1547,9 +1458,7 @@ with tab_predict:
                             </div>
                             <span class="rec-pct">{pct:.1f}%</span>
                         </div>
-                        <div class="progress-track">
-                            <div class="progress-fill" style="width:{min(100, pct):.1f}%;"></div>
-                        </div>
+                        <div class="progress-track"><div class="progress-fill" style="width:{min(100, pct):.1f}%;"></div></div>
                         <div class="rec-metrics">
                             <span>Raw Score <strong>S(a) = {rec['raw_score']:.3f}</strong></span>
                             <span>Episodic Score <strong>E(a) = {rec['episodic_score']:.3f}</strong></span>
@@ -1563,14 +1472,12 @@ with tab_predict:
                     st.text_area(
                         "Proposed Reply Draft (HR_003 User Approval Gate)",
                         value=rec["draft_message"],
-                        height=76,
+                        height=72,
                         key=f"draft_msg_{pred['prediction_id']}_{rec['rank']}",
                     )
 
-            # Human-in-the-Loop Feedback Section
             st.divider()
-            st.markdown('<div class="prism-section-title">3. Human-in-the-Loop Feedback & Memory Consolidation</div>', unsafe_allow_html=True)
-
+            st.markdown('<div class="prism-section-title">3. Manual Feedback & Memory Consolidation</div>', unsafe_allow_html=True)
             with st.container(border=True):
                 f1, f2, f3 = st.columns(3)
                 with f1:
@@ -1583,11 +1490,10 @@ with tab_predict:
                     feedback_score = st.slider("User Satisfaction (1–5)", 1, 5, 5)
                 with f3:
                     valence = st.selectbox("Emotional Valence", ["positive", "neutral", "negative"])
-
-                user_comment = st.text_input("Optional Reflection / Note", placeholder="e.g., Good timing—kept me focused during review.")
+                user_comment = st.text_input("Optional Reflection / Note", placeholder="e.g., Good timing—kept me focused.")
 
                 if st.button("Commit Feedback & Update PersonaMemory", type="primary", width="stretch"):
-                    with st.spinner(f"Writing episode & recalculating memory weights in `{write_db}`..."):
+                    with st.spinner(f"Writing Feedback & Episodic_Memory in `{write_db}`..."):
                         res = update_memory(
                             client,
                             write_db=write_db,
@@ -1599,61 +1505,45 @@ with tab_predict:
                             user_comment=user_comment,
                         )
                     st.session_state["last_feedback_result"] = res
-                    st.success(f"Episode `{res['new_episode_id']}` recorded in `{write_db}.Episodic_Memory`. Relationship & Value scores recalculated.")
+                    st.success(f"Saved Feedback `{res['feedback_id']}` & Episode `{res['new_episode_id']}` into `{write_db}`!")
 
                 if "last_feedback_result" in st.session_state:
                     fb_res = st.session_state["last_feedback_result"]
-                    new_scores = fb_res.get("updated_relationship_scores")
-                    old_scores = fb_res.get("previous_relationship_scores") or {}
-                    if new_scores:
-                        sc1, sc2, sc3 = st.columns(3)
-                        for col_obj, metric in zip([sc1, sc2, sc3], ["closeness", "trust", "importance"]):
-                            nv = new_scores[metric]
-                            ov = old_scores.get(metric)
+                    r_new = fb_res.get("updated_relationship_scores")
+                    r_old = fb_res.get("previous_relationship_scores") or {}
+                    if r_new:
+                        st.caption("Relationship_Memory EMA Deltas (`0.8 * old + 0.2 * signal`):")
+                        mc1, mc2, mc3 = st.columns(3)
+                        for col_obj, metric in zip([mc1, mc2, mc3], ["closeness", "trust", "importance"]):
+                            nv = r_new[metric]
+                            ov = r_old.get(metric)
                             delta = f"{nv - float(ov):+.4f}" if ov is not None else None
-                            col_obj.metric(f"Caller {metric.title()}", f"{nv:.4f}", delta=delta)
+                            col_obj.metric(metric.title(), f"{nv:.4f}", delta=delta)
+                    if fb_res.get("updated_values"):
+                        st.caption("Updated Value_Model Rules:")
+                        st.dataframe(pd.DataFrame(fb_res["updated_values"]), width="stretch", hide_index=True)
 
 
 # =============================================================================
-# TAB 2: EXPLAINABILITY & SCORING
+# TAB 3: EXPLAINABILITY & SCORING
 # =============================================================================
 
 with tab_explain:
     st.markdown(
         """
         <div class="pipeline-strip">
-            <div class="pipe-step">
-                <div class="pipe-num">Stage 1</div>
-                <div class="pipe-name">Snapshot Intake</div>
-                <div class="pipe-desc">Normalize context, urgency &amp; sensor quality</div>
-            </div>
-            <div class="pipe-step">
-                <div class="pipe-num">Stage 2</div>
-                <div class="pipe-name">Hard Rules Filter</div>
-                <div class="pipe-desc">Enforce bans &amp; HR_003 confirmation gates</div>
-            </div>
-            <div class="pipe-step">
-                <div class="pipe-num">Stage 3</div>
-                <div class="pipe-name">RAG + Decay E(a)</div>
-                <div class="pipe-desc">Top-k episodes with 30-day half-life decay</div>
-            </div>
-            <div class="pipe-step">
-                <div class="pipe-num">Stage 4</div>
-                <div class="pipe-name">Evidence Attribution</div>
-                <div class="pipe-desc">Grounded VAL_*, REL_*, SNAP.* weights</div>
-            </div>
-            <div class="pipe-step">
-                <div class="pipe-num">Stage 5</div>
-                <div class="pipe-name">Softmax &amp; HR_009</div>
-                <div class="pipe-desc">Compute P(a) &amp; abstain on low confidence</div>
-            </div>
+            <div class="pipe-step"><div class="pipe-num">Stage 1</div><div class="pipe-name">Perception Store</div><div class="pipe-desc">Log live situation to Perception</div></div>
+            <div class="pipe-step"><div class="pipe-num">Stage 2</div><div class="pipe-name">Hard Rules Filter</div><div class="pipe-desc">Enforce HR_003/HR_004 gates</div></div>
+            <div class="pipe-step"><div class="pipe-num">Stage 3</div><div class="pipe-name">RAG + Decay E(a)</div><div class="pipe-desc">Top-5 recent episodes (30d decay)</div></div>
+            <div class="pipe-step"><div class="pipe-num">Stage 4</div><div class="pipe-name">Evidence Attribution</div><div class="pipe-desc">Grounded VAL_*, REL_*, SNAP.*</div></div>
+            <div class="pipe-step"><div class="pipe-num">Stage 5</div><div class="pipe-name">Feedback &amp; Memory</div><div class="pipe-desc">Auto-write Feedback &amp; Episode</div></div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
     if "last_prediction" not in st.session_state:
-        st.info("Run a prediction in the **Decision & Feedback Studio** tab to inspect evidence attribution, confidence math, and retrieved episodes.")
+        st.info("Trigger a situation in **Live Autopilot Simulator** or **Manual Prediction Studio** to inspect evidence attribution and retrieved episodes.")
     else:
         pred = st.session_state["last_prediction"]
         snap = st.session_state["last_snapshot"]
@@ -1661,29 +1551,10 @@ with tab_explain:
 
         st.markdown('<div class="prism-section-title">Confidence Calibration Breakdown (HR_009 Gate)</div>', unsafe_allow_html=True)
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Coverage (30%)", f"{cp['coverage']:.1%}", help="Evidence + retrieved episodes / 4")
-        c2.metric("Agreement (30%)", f"{cp['agreement']:.1%}", help="Supporting vs opposing evidence ratio for top action")
-        c3.metric("Margin (20%)", f"{cp['margin']:.1%}", help="Probability gap between #1 and #2 actions")
-        c4.metric("Completeness (20%)", f"{cp['completeness']:.1%}", help="Non-unknown key snapshot fields")
-
-        cp_df = pd.DataFrame([
-            {"Component": "Coverage (30%)", "Score": cp["coverage"]},
-            {"Component": "Agreement (30%)", "Score": cp["agreement"]},
-            {"Component": "Margin (20%)", "Score": cp["margin"]},
-            {"Component": "Completeness (20%)", "Score": cp["completeness"]},
-        ])
-        cp_chart = (
-            alt.Chart(cp_df)
-            .mark_bar(cornerRadiusEnd=6, height=22, color="#1428A0")
-            .encode(
-                y=alt.Y("Component:N", sort=None, title=None),
-                x=alt.X("Score:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%", title="Component Score")),
-                tooltip=["Component", alt.Tooltip("Score:Q", format=".1%")],
-            )
-            .properties(height=155)
-            .configure_view(strokeWidth=0)
-        )
-        st.altair_chart(cp_chart, width="stretch")
+        c1.metric("Coverage (30%)", f"{cp['coverage']:.1%}")
+        c2.metric("Agreement (30%)", f"{cp['agreement']:.1%}")
+        c3.metric("Margin (20%)", f"{cp['margin']:.1%}")
+        c4.metric("Completeness (20%)", f"{cp['completeness']:.1%}")
 
         col_e1, col_e2 = st.columns(2, gap="large")
         with col_e1:
@@ -1707,31 +1578,25 @@ with tab_explain:
             if pred["similar_episodes"]:
                 st.dataframe(pd.DataFrame(pred["similar_episodes"]), width="stretch", hide_index=True)
             else:
-                st.info("No past episodes met the >= 0.30 structured similarity threshold.")
+                st.info("No past episodes met the >= 0.30 similarity threshold.")
 
-        st.markdown('<div class="prism-section-title">Validated Evidence Contributions (LLM Labeler → Python Math)</div>', unsafe_allow_html=True)
+        st.markdown('<div class="prism-section-title">Validated Evidence Contributions</div>', unsafe_allow_html=True)
         if pred["evidence"]:
             ev_df = pd.DataFrame(pred["evidence"])
-            st.dataframe(
-                ev_df[["id", "source", "action", "direction", "strength", "reliability", "contribution", "why"]],
-                width="stretch",
-                hide_index=True,
-            )
+            st.dataframe(ev_df[["id", "source", "action", "direction", "strength", "reliability", "contribution", "why"]], width="stretch", hide_index=True)
         else:
-            st.info("No validated LLM/heuristic evidence items were cited for this snapshot.")
+            st.info("No validated evidence items cited for this snapshot.")
 
         with st.expander("Raw Audit Payloads (Snapshot & PredictionOutput JSON)"):
             j1, j2 = st.columns(2)
             with j1:
-                st.caption("Situation Snapshot")
                 st.json(snap)
             with j2:
-                st.caption("PredictionOutput")
                 st.json(pred)
 
 
 # =============================================================================
-# TAB 3: PERSONAMEMORY EXPLORER
+# TAB 4: PERSONAMEMORY EXPLORER (OPTIMIZED FOR 10,000+ EPISODES & 90 CONTACTS)
 # =============================================================================
 
 with tab_explorer:
@@ -1743,19 +1608,30 @@ with tab_explorer:
             st.rerun()
 
     db_view = client[write_db]
-    rels = list(db_view["Relationship_Memory"].find({}))
-    vals = list(db_view["Value_Model"].find({}))
-    eps = list(db_view["Episodic_Memory"].find({}).sort("timestamp", -1))
+    rels = list(db_view["Relationship_Memory"].find({}).sort("person_id", 1))
+    vals = list(db_view["Value_Model"].find({}).sort("_id", 1))
+    total_eps = db_view["Episodic_Memory"].count_documents({})
+    eps = list(db_view["Episodic_Memory"].find({}).sort("timestamp", -1).limit(200))
+    percs = list(db_view["Perception"].find({}).sort("timestamp", -1).limit(50))
+    fbs = list(db_view["Feedback"].find({}).sort("received_at", -1).limit(50))
     hrs = list(db_view["Hard_Rules"].find({}))
     flat_rules = [rule for doc in hrs for rule in doc.get("rules", [])]
 
-    k1, k2, k3, k4 = st.columns(4)
+    k1, k2, k3, k4, k5 = st.columns(5)
     k1.metric("Relationships", len(rels))
     k2.metric("Value Rules", len(vals))
-    k3.metric("Episodic Memories", len(eps))
-    k4.metric("Hard Guardrails", len(flat_rules))
+    k3.metric("Episodic Memories", f"{total_eps:,}")
+    k4.metric("Perceptions", db_view["Perception"].count_documents({}))
+    k5.metric("Feedback Logs", db_view["Feedback"].count_documents({}))
 
-    sub1, sub2, sub3, sub4 = st.tabs(["Relationship Memory", "Value Model", "Episodic Memory", "Hard Rules Matrix"])
+    sub1, sub2, sub3, sub4, sub5, sub6 = st.tabs([
+        "Relationships",
+        "Value Model",
+        "Episodic Memory (Latest 200)",
+        "Perception",
+        "Feedback",
+        "Hard Rules",
+    ])
 
     with sub1:
         if rels:
@@ -1772,32 +1648,25 @@ with tab_explorer:
                     "trust": sc.get("trust", {}).get("value"),
                     "importance": sc.get("importance", {}).get("value"),
                     "interactions": stats.get("total_interactions"),
-                    "history_events": len(r.get("score_history", [])),
+                    "history_events": len(r.get("score_history") or []),
                 })
             rel_df = pd.DataFrame(rows)
             st.dataframe(rel_df, width="stretch", hide_index=True)
 
-            # Comparison Bar Chart
-            melted = rel_df.melt(
-                id_vars=["name", "role"],
-                value_vars=["closeness", "trust", "importance"],
-                var_name="Metric",
-                value_name="Score",
-            )
+            # Top 15 contacts by closeness for crisp visualization
+            top_rel = rel_df.sort_values("closeness", ascending=False).head(15)
+            melted = top_rel.melt(id_vars=["name", "role"], value_vars=["closeness", "trust", "importance"], var_name="Metric", value_name="Score")
             rel_chart = (
                 alt.Chart(melted)
                 .mark_bar(cornerRadiusEnd=4)
                 .encode(
-                    x=alt.X("name:N", title="Contact"),
+                    x=alt.X("name:N", title="Top 15 Contacts by Closeness"),
                     y=alt.Y("Score:Q", scale=alt.Scale(domain=[0, 1])),
                     xOffset="Metric:N",
-                    color=alt.Color(
-                        "Metric:N",
-                        scale=alt.Scale(domain=["closeness", "trust", "importance"], range=["#1428A0", "#059669", "#6366F1"]),
-                    ),
+                    color=alt.Color("Metric:N", scale=alt.Scale(domain=["closeness", "trust", "importance"], range=["#1428A0", "#059669", "#6366F1"])),
                     tooltip=["name", "role", "Metric", alt.Tooltip("Score:Q", format=".3f")],
                 )
-                .properties(height=240)
+                .properties(height=230)
                 .configure_view(strokeWidth=0)
             )
             st.altair_chart(rel_chart, width="stretch")
@@ -1808,29 +1677,22 @@ with tab_explorer:
             if matched:
                 c_det1, c_det2 = st.columns(2)
                 with c_det1:
-                    st.caption("Communication Preferences & Boundaries")
                     st.json({
                         "communication_preferences": matched.get("communication_preferences"),
                         "relationship_boundaries": matched.get("relationship_boundaries"),
                         "interaction_stats": matched.get("interaction_stats"),
                     })
                 with c_det2:
-                    st.caption("Score Evolution Audit Log (`score_history`)")
-                    hist = matched.get("score_history", [])
+                    hist = matched.get("score_history") or []
                     if hist:
-                        hist_df = pd.DataFrame(hist)
-                        st.dataframe(hist_df, width="stretch", hide_index=True)
+                        st.dataframe(pd.DataFrame(hist), width="stretch", hide_index=True)
                     else:
-                        st.info("No score_history entries recorded yet for this contact.")
-        else:
-            st.info("No relationship documents found.")
+                        st.info("No score_history entries yet (`null` from bulk import until live feedback updates arrive).")
 
     with sub2:
         if vals:
-            v_rows = []
-            for v in vals:
-                vm = val_meta(v)
-                v_rows.append({
+            v_rows = [
+                {
                     "value_id": vm["value_id"],
                     "value_name": vm["title"],
                     "domain": vm["domain"],
@@ -1839,26 +1701,23 @@ with tab_explorer:
                     "confidence": vm["confidence"],
                     "priority_weight": vm["priority_weight"],
                     "roles": ", ".join(vm["applies_to_roles"]),
-                    "exceptions": ", ".join(vm["exceptions"]),
-                })
+                }
+                for vm in (val_meta(v) for v in vals)
+            ]
             st.dataframe(pd.DataFrame(v_rows), width="stretch", hide_index=True)
-        else:
-            st.info("No active values in Value_Model.")
 
         with st.expander("Add New Soft Rule / Value"):
             with st.form("add_value_form"):
                 fv1, fv2 = st.columns(2)
                 with fv1:
-                    v_title = st.text_input("Rule Title", placeholder="e.g., Protect Deep Work Morning Block")
-                    v_domain = st.selectbox("Domain", ["communication", "focus", "health_and_focus", "academic", "general"])
+                    v_title = st.text_input("Rule Title")
+                    v_domain = st.selectbox("Domain", ["communication", "focus", "health_and_focus", "academic", "work", "general"])
                 with fv2:
                     v_source = st.selectbox("Provenance Source", ["stated", "inferred"])
-                    v_roles = st.multiselect("Applies to Roles", ["parent", "family", "close_friend", "friend", "coworker", "professor", "unknown"])
+                    v_roles = st.multiselect("Applies to Roles", ["parent", "family", "sibling", "manager", "close_friend", "friend", "coworker", "professor", "unknown"])
                 v_desc = st.text_area("Behavioral Statement")
-                v_exc = st.text_input("Exceptions (comma-separated)", placeholder="e.g., family_emergency, driving")
-                submitted = st.form_submit_button("Insert into Value_Model", type="primary")
-                if submitted and v_title:
-                    exc_list = [e.strip() for e in v_exc.split(",") if e.strip()]
+                v_exc = st.text_input("Exceptions (comma-separated)")
+                if st.form_submit_button("Insert into Value_Model", type="primary") and v_title:
                     new_id = add_new_value(
                         client,
                         write_db,
@@ -1869,133 +1728,107 @@ with tab_explorer:
                             "statement": v_desc,
                             "source": v_source,
                             "applies_to_roles": v_roles,
-                            "exceptions": exc_list,
+                            "exceptions": [e.strip() for e in v_exc.split(",") if e.strip()],
                         },
                     )
-                    st.success(f"Added `{new_id}` to `Value_Model`. Click **Refresh Collections** to view.")
+                    st.success(f"Added `{new_id}` to `Value_Model`.")
 
     with sub3:
         if eps:
             e_rows = []
             for e in eps:
                 sub, act, stress, trig = ep_context(e)
-                chosen, fb, val, top1, srank, comment = ep_eval(e)
+                chosen, fb_s, val_s, top1, _, _ = ep_eval(e)
                 e_rows.append({
                     "episode_id": str(e.get("episode_id") or e.get("_id")),
+                    "source": e.get("episode_source", "live"),
+                    "situation_id": e.get("situation_id"),
+                    "feedback_id": e.get("feedback_id"),
                     "subtype": sub,
                     "activity": act,
-                    "stress": stress,
                     "chosen_action": chosen,
-                    "top_1_matched": top1,
-                    "feedback": fb,
-                    "valence": val,
-                    "entities": ", ".join(e.get("entities_involved", [])),
-                    "trigger": trig,
+                    "feedback": fb_s,
+                    "valence": val_s,
                     "timestamp": str(e.get("timestamp", "")),
                 })
             ep_df = pd.DataFrame(e_rows)
-
-            f_col1, f_col2 = st.columns(2)
-            with f_col1:
-                sub_filter = st.multiselect("Filter by Situation Subtype", sorted([x for x in ep_df["subtype"].unique() if x]))
-            with f_col2:
-                val_filter = st.multiselect("Filter by Emotional Valence", sorted([x for x in ep_df["valence"].unique() if x]))
-
-            filtered_ep = ep_df.copy()
-            if sub_filter:
-                filtered_ep = filtered_ep[filtered_ep["subtype"].isin(sub_filter)]
-            if val_filter:
-                filtered_ep = filtered_ep[filtered_ep["valence"].isin(val_filter)]
-
-            ch1, ch2 = st.columns(2)
-            with ch1:
-                fb_counts = filtered_ep.dropna(subset=["feedback"]).groupby(["feedback", "valence"]).size().reset_index(name="count")
-                if not fb_counts.empty:
-                    fb_chart = (
-                        alt.Chart(fb_counts)
-                        .mark_bar(cornerRadiusEnd=4)
-                        .encode(
-                            x=alt.X("feedback:O", title="User Feedback Score (1–5)"),
-                            y=alt.Y("count:Q", title="Episodes"),
-                            color=alt.Color(
-                                "valence:N",
-                                scale=alt.Scale(domain=["positive", "neutral", "negative"], range=["#059669", "#64748B", "#DC2626"]),
-                            ),
-                            tooltip=["feedback", "valence", "count"],
-                        )
-                        .properties(title="Feedback & Valence Distribution", height=220)
-                        .configure_view(strokeWidth=0)
-                    )
-                    st.altair_chart(fb_chart, width="stretch")
-            with ch2:
-                act_counts = filtered_ep.dropna(subset=["chosen_action"]).groupby("chosen_action").size().reset_index(name="count")
-                if not act_counts.empty:
-                    act_chart = (
-                        alt.Chart(act_counts)
-                        .mark_bar(cornerRadiusEnd=4, color="#1428A0")
-                        .encode(
-                            y=alt.Y("chosen_action:N", sort="-x", title=None),
-                            x=alt.X("count:Q", title="Selected Count"),
-                            tooltip=["chosen_action", "count"],
-                        )
-                        .properties(title="Selected Actions Frequency", height=220)
-                        .configure_view(strokeWidth=0)
-                    )
-                    st.altair_chart(act_chart, width="stretch")
-
-            st.dataframe(filtered_ep.head(50), width="stretch", hide_index=True)
+            st.dataframe(ep_df, width="stretch", hide_index=True)
         else:
             st.info("No episodes found.")
 
     with sub4:
+        if percs:
+            p_rows = [
+                {
+                    "situation_id": p.get("situation_id"),
+                    "user_id": p.get("user_id"),
+                    "subtype": (p.get("context_summary") or {}).get("situation_subtype"),
+                    "activity": (p.get("context_summary") or {}).get("user_activity"),
+                    "stress": (p.get("context_summary") or {}).get("stress_level"),
+                    "entities": ", ".join(p.get("entities_involved") or []),
+                    "trigger_summary": (p.get("context_summary") or {}).get("trigger_summary"),
+                    "timestamp": str(p.get("timestamp", "")),
+                }
+                for p in percs
+            ]
+            st.dataframe(pd.DataFrame(p_rows), width="stretch", hide_index=True)
+        else:
+            st.info("No documents in `Perception` yet.")
+
+    with sub5:
+        if fbs:
+            f_rows = [
+                {
+                    "feedback_id": f.get("feedback_id") or f.get("_id"),
+                    "prediction_id": f.get("prediction_id"),
+                    "situation_id": f.get("situation_id"),
+                    "action_type": (f.get("executed_action") or {}).get("action_type"),
+                    "auto": (f.get("executed_action") or {}).get("executed_automatically"),
+                    "response_type": (f.get("user_response") or {}).get("type"),
+                    "rating": f.get("rating"),
+                    "status": f.get("execution_status"),
+                    "received_at": str(f.get("received_at", "")),
+                }
+                for f in fbs
+            ]
+            st.dataframe(pd.DataFrame(f_rows), width="stretch", hide_index=True)
+        else:
+            st.info("No documents in `Feedback` yet.")
+
+    with sub6:
         if flat_rules:
-            hr_rows = []
-            for r in flat_rules:
-                sb = r.get("scoring_breakdown", {})
-                hr_rows.append({
+            hr_rows = [
+                {
                     "rule_id": r.get("rule_id"),
                     "domain": r.get("domain"),
                     "precedence_score": r.get("precedence_score"),
-                    "irreversibility": sb.get("irreversibility"),
-                    "severity": sb.get("severity"),
-                    "authority": sb.get("authority_scope"),
                     "rule": r.get("rule"),
-                })
-            st.caption("Precedence Formula: `0.40 * Irreversibility + 0.35 * Severity + 0.25 * Authority Scope`")
+                }
+                for r in flat_rules
+            ]
             st.dataframe(pd.DataFrame(hr_rows), width="stretch", hide_index=True)
-        elif hrs:
-            st.dataframe(pd.DataFrame(hrs), width="stretch", hide_index=True)
-        else:
-            st.info("No hard rules found.")
 
 
 # =============================================================================
-# TAB 4: EVALUATION & SYSTEM LOGS
+# TAB 5: EVALUATION & SYSTEM LOGS
 # =============================================================================
 
 with tab_eval:
     st.markdown('<div class="prism-section-title">Cross-Database Telemetry (`PredictionLog` &amp; `LearningPhase`)</div>', unsafe_allow_html=True)
 
     try:
-        plog_col = client["PredictionLog"]["Prediction_Log"]
-        lp_diff_col = client["LearningPhase"]["diff"]
-        plogs = list(plog_col.find({}).sort("logged_at", -1).limit(50))
-        diffs = list(lp_diff_col.find({}).limit(50))
+        plogs = list(client["PredictionLog"]["Prediction_Log"].find({}).sort("logged_at", -1).limit(50))
+        diffs = list(client["LearningPhase"]["diff"].find({}).limit(50))
     except Exception as exc:
         plogs, diffs = [], []
         st.warning(f"Could not read telemetry databases: {exc}")
 
     if not plogs and not diffs:
-        st.info("No telemetry entries found in `PredictionLog.Prediction_Log` or `LearningPhase.diff`.")
+        st.info("No telemetry entries found.")
     else:
         confs = [float((p.get("prediction") or {}).get("confidence") or 0.0) for p in plogs if p.get("prediction")]
         avg_conf = sum(confs) / len(confs) if confs else 0.0
-        merged_count = sum(1 for d in diffs if d.get("status") == "merged")
-        top1_rate = (
-            sum(1 for d in diffs if d.get("selected_rank") == 1) / len(diffs)
-            if diffs
-            else 0.0
-        )
+        top1_rate = sum(1 for d in diffs if d.get("selected_rank") == 1) / len(diffs) if diffs else 0.0
 
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Logged Predictions", len(plogs))
@@ -2015,9 +1848,11 @@ with tab_eval:
                     p_rows.append({
                         "prediction_id": p.get("_id"),
                         "situation_id": p.get("situation_id") or ab.get("situation_id"),
+                        "source": p.get("source", "batch"),
                         "status": ab.get("status") or p.get("type"),
                         "top_action": top_a,
                         "confidence": pr.get("confidence"),
+                        "outcomes": len(p.get("outcomes") or []),
                         "logged_at": str(p.get("logged_at", "")),
                     })
                 st.dataframe(pd.DataFrame(p_rows), width="stretch", hide_index=True)
