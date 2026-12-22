@@ -1,4 +1,4 @@
 # only when you switch from JsonMemoryStore to MongoChromaMemoryStore
 pymongo
-chromadb
+chromadb==0.4.14
 mongomock   # only to run tests/test_inspect.py
