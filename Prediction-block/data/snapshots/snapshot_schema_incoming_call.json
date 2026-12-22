@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "situation_id": "SIT-call-7f3c9a21",
+  "situation_id": "SIT_023",
   "user_id": "USER_001",
   "timestamps": {
     "situation_detected_at": "2026-12-22T10:30:00+05:30",
