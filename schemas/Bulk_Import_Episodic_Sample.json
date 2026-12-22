@@ -1,0 +1,39 @@
+{
+  "_id": "EP_IMPORT_001",
+  "user_id": "USER_001",
+  "episode_source": "bulk_import",
+  "situation_id": null,
+  "prediction_id": null,
+  "feedback_id": null,
+  "timestamp": "2026-11-10T14:20:00+00:00",
+  "entities_involved": ["PERSON_001"],
+
+  "context_summary": {
+    "situation_type": "communication",
+    "situation_subtype": "incoming_call",
+    "user_activity": "in_meeting",
+    "stress_level": "unknown",
+    "trigger_summary": "Imported from call log + calendar: Rahul called during a scheduled meeting"
+  },
+
+  "decision_and_outcome": {
+    "recommendations": [],
+    "top_predicted_action": null,
+    "selected_action": {
+      "rank": null,
+      "action_id": null,
+      "action_type": "send_message",
+      "selection_source": "user_historical",
+      "executed_automatically": false
+    },
+    "evaluation": {
+      "top_1_matched": null,
+      "selected_rank": null,
+      "user_feedback_score": null,
+      "user_comment": null,
+      "emotional_valence": "neutral"
+    }
+  },
+
+  "tags": ["bulk_import", "incoming_call", "close_friend"]
+}
