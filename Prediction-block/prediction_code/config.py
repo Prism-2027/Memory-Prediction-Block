@@ -41,6 +41,7 @@ KEY_FIELDS_BY_SUBTYPE = {
     "upcoming_conflict": ["event_title", "detected_activity", "stress", "location", "urgency"],
     "payment_notification": ["event_title", "detected_activity", "dnd", "location", "urgency"],
     "stress_spike": ["stress", "detected_activity", "dnd", "location", "urgency"],
+    "hourly_workday_digest": ["event_title", "detected_activity", "dnd", "location", "urgency"],
 }
 
 # ---- Context derivation (see snapshot_utils.TRIGGER_RULES / FLAG_RULES)
@@ -69,6 +70,7 @@ SITUATION_DOMAINS = {
     "schedule": {"schedule", "work", "academic", "focus", "communication", "health_and_focus"},
     "finance_alert": {"finance", "finance_alert", "focus"},
     "health_and_focus": {"health_and_focus", "health", "focus", "work"},
+    "periodic_summary": {"periodic_summary", "schedule", "communication", "health_and_focus", "work", "focus"},
 }
 
 # ---- Candidate actions per situation_subtype.
@@ -147,6 +149,17 @@ ACTIONS = {
          "description": "The signal is only logged and the user is not interrupted",
          "params": ["sensor_event_id"]},
     ],
+    "hourly_workday_digest": [
+        {"action_id": "ACT_001", "action_type": "send_watch_notification",
+         "description": "A short summary of the missed calls and messages is shown on the user's watch now",
+         "params": []},
+        {"action_id": "ACT_002", "action_type": "defer_notification",
+         "description": "The missed calls and messages are kept for review right after the current meeting ends",
+         "params": []},
+        {"action_id": "ACT_003", "action_type": "do_nothing",
+         "description": "The hourly digest is only logged and the user is not interrupted",
+         "params": []},
+    ],
 }
 
 # action param name -> snapshot field (schema_adapter.PATHS["snapshot"]) it is copied from.
@@ -172,6 +185,10 @@ SITUATION_HINTS = {
     "payment_notification": "A payment or money request notification arrived. Nothing may be paid or transferred "
                             "automatically, so no candidate moves money. Judge only how the user should be informed, "
                             "from the user's state and the memory about the sender. Notification ids are not evidence.",
+    "hourly_workday_digest": "A scheduled hourly digest of the last hour: what the user was doing, missed calls and "
+                             "messages, and heart-rate changes. Judge from the current activity, whether an event is "
+                             "ongoing, DND and the memory about the people involved how useful an alert now would be. "
+                             "Trigger and entity ids are not evidence.",
     "stress_spike": "The wearable shows raised stress or heart rate and no other person is involved. Judge from the "
                     "stress level, heart-rate trend, current activity or event and the DND state whether to suggest a "
                     "break, suggest Do Not Disturb, or stay silent. Sensor ids are not evidence.",

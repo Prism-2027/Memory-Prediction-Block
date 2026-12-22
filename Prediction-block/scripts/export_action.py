@@ -29,7 +29,7 @@ from prediction_code.action_block_adapter import to_action_block
 from prediction_code.engine import build_engine
 from prediction_code.memory_loader import read_json
 from prediction_code.predict import predict
-from prediction_code.prediction_log import JsonlPredictionLog, make_record
+from prediction_code.prediction_log import DuplicateSituationError, JsonlPredictionLog, make_record
 
 
 def validate_with(module_name, snapshot, payload) -> bool:
@@ -69,7 +69,8 @@ def main():
     ap.add_argument("--embedder", choices=["local", "none"], default="local")
     ap.add_argument("--out-dir", default="output")
     ap.add_argument("--no-log", action="store_true", help="do not append to predictions.jsonl")
-    ap.add_argument("--mongo-log", action="store_true", help="also append to MongoDB (Prediction_Log)")
+    ap.add_argument("--mongo-log", action="store_true",
+                    help="also append to MongoDB PredictionLog (automatic with --store mongo)")
     ap.add_argument("--schema-module", default=None)
     a = ap.parse_args()
     load_dotenv()
@@ -89,16 +90,24 @@ def main():
     d.mkdir(parents=True, exist_ok=True)
     (d / "prediction_output.json").write_text(out.model_dump_json(indent=2), encoding="utf-8")
     (d / "action_block_input.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    logged = False
     if not a.no_log:
         model = getattr(getattr(labeler, "client", None), "model", None) or os.environ.get("PREDICTOR_MODEL")
-        JsonlPredictionLog(str(d / "predictions.jsonl")).append(
-            make_record(out, snapshot, payload, a.store, a.embedder, model))
-    if a.mongo_log:
+        try:
+            JsonlPredictionLog(str(d / "predictions.jsonl")).append(
+                make_record(out, snapshot, payload, a.store, a.embedder, model))
+            logged = True
+        except DuplicateSituationError as exc:      # one situation = one prediction: nothing is written twice
+            print(f"NOT logged: {exc}")
+    # MongoDB prediction log: always on when the memory comes from MongoDB (--store mongo), or when --mongo-log
+    if (a.mongo_log or a.store == "mongo") and not a.no_log:
         from prediction_code.prediction_log import MongoPredictionLog
         try:
             MongoPredictionLog().append(make_record(out, snapshot, payload, a.store, a.embedder,
                 getattr(getattr(labeler, "client", None), "model", None) or os.environ.get("PREDICTOR_MODEL")))
-            print(f"logged to MongoDB (prediction_id {out.prediction_id})")
+            print(f"logged to MongoDB PredictionLog (prediction_id {out.prediction_id})")
+        except DuplicateSituationError as exc:
+            print(f"NOT logged to MongoDB: {exc}")
         except Exception as exc:
             print(f"WARNING: MongoDB log failed: {exc}")
 
@@ -119,7 +128,7 @@ def main():
     if problems:
         print("  LLM problems:", "; ".join(problems))
     print(f"\nwrote {d / 'prediction_output.json'}\nwrote {d / 'action_block_input.json'}")
-    if not a.no_log:
+    if logged:
         print(f"logged to {d / 'predictions.jsonl'} (prediction_id {out.prediction_id})")
     if a.schema_module:
         sys.exit(0 if validate_with(a.schema_module, snapshot, payload) else 1)

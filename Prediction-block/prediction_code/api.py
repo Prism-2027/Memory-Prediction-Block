@@ -16,7 +16,8 @@ from pydantic import BaseModel
 from prediction_code.action_block_adapter import to_action_block
 from prediction_code.engine import build_engine
 from prediction_code.predict import predict
-from prediction_code.prediction_log import MongoPredictionLog, make_record
+from prediction_code.prediction_log import (DuplicateFeedbackError, DuplicateSituationError, MongoPredictionLog,
+                                            make_record)
 from prediction_code.schemas import PredictionOutput
 
 load_dotenv()
@@ -70,6 +71,8 @@ def predict_endpoint(req: PredictRequest):
             model = getattr(getattr(labeler, "client", None), "model", None) or os.environ.get("PREDICTOR_MODEL")
             get_log().append(make_record(out, req.snapshot, payload, os.environ.get("STORE", "json"),
                                          os.environ.get("EMBEDDER", "local"), model))
+        except DuplicateSituationError as exc:      # one situation = one prediction: the first one stays
+            logging.warning("prediction not logged: %s", exc)
         except Exception as exc:
             logging.warning("prediction log failed: %s", exc)
     return out
@@ -83,6 +86,8 @@ def outcome_endpoint(req: OutcomeRequest):
                                  req.user_feedback_score, req.comment)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    except DuplicateFeedbackError as exc:          # one prediction = one feedback
+        raise HTTPException(status_code=409, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"log unavailable: {exc}")
     return {"ok": True}

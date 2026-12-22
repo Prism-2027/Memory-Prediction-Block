@@ -70,7 +70,7 @@ def test_every_subtype_is_fully_configured():
     for sub, fields in config.KEY_FIELDS_BY_SUBTYPE.items():
         assert sub in config.ACTIONS
         assert all(f in A.PATHS["snapshot"] for f in fields), sub
-    assert {s for _, s in NEW.values()} | {"incoming_call"} == set(config.ACTIONS)
+    assert {s for _, s in NEW.values()} | {"incoming_call", "hourly_workday_digest"} == set(config.ACTIONS)
 
 
 def test_new_subtypes_offer_exactly_three_candidates_for_the_action_block():
@@ -257,9 +257,9 @@ def test_no_draft_for_situations_without_a_message():
 
 def test_unknown_subtype_is_still_refused():
     s = snap("snapshot_stress_spike")
-    s["perception"]["situation_subtype"] = "hourly_workday_digest"
+    s["perception"]["situation_subtype"] = "made_up_subtype"
     out = predict(s, store(), OneLabelLabeler("suggest_break"))
-    assert out.status == "refused" and out.refusal.reasons == ["unsupported_situation_subtype: hourly_workday_digest"]
+    assert out.status == "refused" and out.refusal.reasons == ["unsupported_situation_subtype: made_up_subtype"]
 
 
 def test_role_rule_can_ban_a_new_action():

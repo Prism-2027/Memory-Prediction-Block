@@ -7,7 +7,18 @@ from prediction_code.action_block_adapter import to_action_block
 from fakes import FakeDrafter, FakeLabeler
 from prediction_code.memory_loader import JsonMemoryStore, read_json
 from prediction_code.predict import predict
-from prediction_code.prediction_log import JsonlPredictionLog, make_record
+from prediction_code.prediction_log import (DuplicateFeedbackError, DuplicateSituationError, JsonlPredictionLog,
+                                            make_record)
+import pytest
+
+
+def test_one_situation_gets_one_prediction(tmp_path):
+    log = JsonlPredictionLog(str(tmp_path / 'p.jsonl'))
+    first = log_one(log, 'snapshot_busy', 'persona_B')
+    s, out, payload = run('snapshot_busy', 'persona_B')                      # same situation_id again
+    with pytest.raises(DuplicateSituationError):
+        log.append(make_record(out, s, payload, 'json', 'none', 'm'))
+    assert [p['prediction_id'] for p in log.predictions()] == [first.prediction_id]
 
 
 def run(snap, persona="persona_A"):
@@ -39,9 +50,10 @@ def test_outcome_is_matched_to_the_prediction(tmp_path):
     log.record_outcome(out.prediction_id, "silence_call", 4, "ok")
     oc = log.get(out.prediction_id)["outcome"]
     assert oc["top1_matched"] is True and oc["user_feedback_score"] == 4
-    log.record_outcome(out.prediction_id, "answer_call", 2)                    # a later correction wins
+    with pytest.raises(DuplicateFeedbackError):                                # one prediction = one feedback
+        log.record_outcome(out.prediction_id, "answer_call", 2)
     oc = log.get(out.prediction_id)["outcome"]
-    assert oc["top1_matched"] is False and oc["selected_action_type"] == "answer_call"
+    assert oc["top1_matched"] is True and oc["selected_action_type"] == "silence_call"
 
 
 def test_refused_prediction_has_no_top1_to_match(tmp_path):
